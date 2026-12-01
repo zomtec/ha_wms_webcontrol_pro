@@ -6,6 +6,12 @@ Requires `pywmswebcontrolpro` 0.7.0.
 
 Changed:
 
+- The library calculates in the values of the gateway only, percent of the drive and
+  degrees of the rotation. The integration converts them to the position and tilt of
+  Home Assistant. The last state stored by 0.6.0 is not taken over: after the update a
+  cover shows its position once the first status request answers. Travel times and
+  rotation limits stay.
+
 - A tilt during a drive no longer stops the blind: it is sent together with the drive to
   its target, and a drive within 2 seconds after a tilt repeats the tilt. Scenes and
   automations that set the position and then the tilt work without

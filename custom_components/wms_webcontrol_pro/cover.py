@@ -21,13 +21,22 @@ from pywmswebcontrolpro.const import (
 )
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.refresh import RefreshOutcome
-from pywmswebcontrolpro.travel import CoverModel, wms_percentage_to_position
+from pywmswebcontrolpro.travel import CoverModel, valid_percentage, valid_rotation
 
 from .const import (
     ATTR_POSITION_SOURCE,
     FOLLOW_UP_POLL_DELAY,
     MAX_FOLLOW_UP_POLLS,
     TRAVEL_UPDATE_INTERVAL,
+)
+from .conversion import (
+    closed_tilts,
+    open_tilt,
+    percentage_from_position,
+    position_from_percentage,
+    rotation_to_tilt,
+    tilt_angles,
+    tilt_to_rotation,
 )
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
@@ -85,8 +94,9 @@ def _entities(
 class WebControlProCover(WebControlProEntity, CoverEntity):
     """Base representation of a WMS based cover.
 
-    The library keeps the position model of the drive action, the entity
-    sends the commands, shows the model and hands the measured values over.
+    The library keeps the movement model of the drive action in the values of
+    the hub. The entity converts its position and tilt, sends the commands,
+    shows the model and hands the measured values over.
     """
 
     _drive_action_desc: ACTION_DESC
@@ -137,13 +147,13 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @override
     def current_cover_position(self) -> int | None:
         """Return current position of cover."""
-        return self._model.position_int
+        return position_from_percentage(self._model.percentage)
 
     @property
     @override
     def is_closed(self) -> bool | None:
         """Return if the cover is closed, None while the position is unknown."""
-        position = self._model.position_int
+        position = self.current_cover_position
         if position is None:
             return None
         return position == 0
@@ -162,13 +172,13 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
 
     # --- Measurements ---
 
-    def _measured_tilt(self, outcome: RefreshOutcome) -> int | None:
-        """Return the tilt contained in a status result."""
+    def _measured_rotation(self, outcome: RefreshOutcome) -> int | None:
+        """Return the rotation contained in a status result."""
         return None
 
     @callback
     def _take_measurement(self) -> None:
-        """Take over a new measured position or tilt while the cover stands still."""
+        """Take over a new measured percentage or rotation while the cover stands still."""
         outcome = self.coordinator.data.get(self._dest.id)
         if outcome is None or outcome is self._last_outcome:
             return
@@ -178,16 +188,14 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
             return
 
         value = outcome.values.get(self._action.id)
-        position = (
-            wms_percentage_to_position(value.get("percentage")) if value else None
-        )
-        tilt = self._measured_tilt(outcome)
-        if position is None and tilt is None:
+        percentage = valid_percentage(value.get("percentage")) if value else None
+        rotation = self._measured_rotation(outcome)
+        if percentage is None and rotation is None:
             self._follow_ups = 0
             return
 
-        # A status can contain the tilt without the position, it is used too.
-        result = self._cover.apply_measurement(position, tilt)
+        # A status can contain the rotation without the percentage, it is used too.
+        result = self._cover.apply_measurement(percentage, rotation)
         self._sync_ticker()
         if not result.applied:
             return
@@ -228,10 +236,10 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @callback
     def _tick(self, _now: datetime) -> None:
         """Write the calculated position if it changed."""
-        before = self._model.position_int
+        before = self.current_cover_position
         finished = self._cover.advance()
         self._sync_ticker()
-        if finished or self._model.position_int != before:
+        if finished or self.current_cover_position != before:
             self.async_write_ha_state()
 
     # --- Commands ---
@@ -260,7 +268,9 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        await self._async_run(self._cover.move(kwargs[ATTR_POSITION]))
+        await self._async_run(
+            self._cover.move(percentage_from_position(kwargs[ATTR_POSITION]))
+        )
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
@@ -325,62 +335,68 @@ class WebControlProSlatRotate(WebControlProSlat):
         self._tilt_action = dest.action(self._tilt_action_desc)
 
     @override
-    def _measured_tilt(self, outcome: RefreshOutcome) -> int | None:
-        """Return the tilt contained in a status result."""
+    def _measured_rotation(self, outcome: RefreshOutcome) -> int | None:
+        """Return the rotation contained in a status result."""
         value = outcome.values.get(self._tilt_action.id)
-        rotation = value.get("rotation") if value else None
-        if isinstance(rotation, bool) or not isinstance(rotation, (int, float)):
-            return None
-        return self._tilt_action.rotation_to_tilt(rotation)
+        return valid_rotation(value.get("rotation")) if value else None
 
     @property
     @override
     def current_cover_tilt_position(self) -> int | None:
         """Return current position of cover tilt."""
-        return self._model.tilt
+        rotation = self._model.rotation
+        if rotation is None:
+            return None
+        return rotation_to_tilt(rotation, *self._tilt_action.rotation_range)
 
-    # The library derives the tilt model from the rotation limits in use, which
+    # The tilt model follows the rotation limits in use of the library, which
     # change at runtime, so these are properties and not _attr_ values.
     @property
     @override
     def open_tilt_position(self) -> int:
         """Return the tilt of open slats."""
-        return self._tilt_action.open_tilt
+        return open_tilt(*self._tilt_action.rotation_range)
 
     @property
     @override
     def closed_tilt_positions(self) -> list[int]:
         """Return the tilts of closed slats."""
-        return self._tilt_action.closed_tilts
+        return closed_tilts(*self._tilt_action.rotation_range)
 
     @property
     @override
     def tilt_start_angle(self) -> int | None:
         """Return the slat angle at tilt 0."""
-        angles = self._tilt_action.tilt_angles
+        angles = tilt_angles(*self._tilt_action.rotation_range)
         return None if angles is None else angles[0]
 
     @property
     @override
     def tilt_end_angle(self) -> int | None:
         """Return the slat angle at tilt 100."""
-        angles = self._tilt_action.tilt_angles
+        angles = tilt_angles(*self._tilt_action.rotation_range)
         return None if angles is None else angles[1]
+
+    def _rotation(self, tilt: float) -> int:
+        """Return the rotation of a tilt with the limits in use."""
+        return tilt_to_rotation(tilt, *self._tilt_action.rotation_range)
 
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Set the cover tilt position, a running drive continues."""
-        await self._async_run(self._cover.set_tilt(kwargs[ATTR_TILT_POSITION]))
+        await self._async_run(
+            self._cover.set_rotation(self._rotation(kwargs[ATTR_TILT_POSITION]))
+        )
 
     @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
-        """Turn the slats to the open tilt of the library."""
-        await self._async_run(self._cover.open_tilt())
+        """Turn the slats to the open rotation of the library."""
+        await self._async_run(self._cover.open_slats())
 
     @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
-        """Turn the slats to the first closed tilt of the library."""
-        await self._async_run(self._cover.close_tilt())
+        """Turn the slats to the first closed rotation of the library."""
+        await self._async_run(self._cover.close_slats())
 
     @override
     async def async_stop_cover_tilt(self, **kwargs: Any) -> None:
@@ -390,5 +406,8 @@ class WebControlProSlatRotate(WebControlProSlat):
     async def async_set_cover_position_and_tilt(self, **kwargs: Any) -> None:
         """Handle the service action call to set cover position and tilt."""
         await self._async_run(
-            self._cover.move(kwargs[ATTR_POSITION], kwargs[ATTR_TILT_POSITION])
+            self._cover.move(
+                percentage_from_position(kwargs[ATTR_POSITION]),
+                self._rotation(kwargs[ATTR_TILT_POSITION]),
+            )
         )
