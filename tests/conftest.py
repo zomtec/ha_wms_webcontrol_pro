@@ -1,5 +1,6 @@
 """Shared test fixtures for the WMS WebControl pro integration."""
 
+import asyncio
 import json
 import re
 from collections.abc import Generator
@@ -41,6 +42,8 @@ class FakeGateway:
         self.action_response: dict[str, Any] = {"status": 0}
         self.ping_status = 0
         self.unanswered: set[str] = set()
+        # Seconds the hub takes to accept a command.
+        self.action_delay = 0.0
 
     def stop_answering(self, *commands: str) -> None:
         """Let the requests of the given commands time out, none answers again."""
@@ -70,6 +73,7 @@ class FakeGateway:
             answers = self.statuses.get(data["destinations"][0], [NO_STATUS])
             body = answers.pop(0) if len(answers) > 1 else answers[0]
         else:
+            await asyncio.sleep(self.action_delay)
             body = self.action_response
         return AiohttpClientMockResponse(method, url, json=body)
 

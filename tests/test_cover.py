@@ -942,6 +942,38 @@ async def test_scene_with_position_and_tilt_sends_the_tilt_with_the_drive(
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_scene_with_many_covers_sends_each_tilt_with_its_drive(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """Without travel times, each tilt arrives right after the drive of its cover.
+
+    The hub takes a while for each command. The commands of the other covers
+    must not delay the tilt beyond the window of an untimed drive.
+    """
+    assert await setup_config_entry(hass, mock_config_entry)
+    covers = hass.states.async_entity_ids(COVER_DOMAIN)
+    gateway.commands.clear()
+    gateway.action_delay = 0.15
+
+    await async_reproduce_state(
+        hass,
+        [
+            State(
+                entity_id,
+                "open",
+                {ATTR_CURRENT_POSITION: 30, ATTR_CURRENT_TILT_POSITION: 50},
+            )
+            for entity_id in covers
+        ],
+    )
+
+    sent = [_parameters(c) for c in _drive_commands(gateway)]
+    assert len(covers) == 7
+    assert sent.count([{"percentage": 70}]) == len(covers)
+    assert sent.count([{"percentage": 70}, {"rotation": 0}]) == len(covers)
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_raw_rotation_during_a_drive_is_sent_with_the_drive(
     hass: HomeAssistant,

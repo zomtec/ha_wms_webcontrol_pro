@@ -32,7 +32,10 @@ from .const import (
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
 
-PARALLEL_UPDATES = 1
+# The library sends the commands one after the other. Without a limit here,
+# the tilt of a scene reaches the library right after the drive of its own
+# cover and is sent together with it, instead of waiting for other covers.
+PARALLEL_UPDATES = 0
 
 # The features are set explicitly: the default of Home Assistant drops
 # SET_POSITION and the tilt features while position or tilt are unknown.
