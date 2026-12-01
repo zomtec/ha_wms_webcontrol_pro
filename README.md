@@ -382,10 +382,16 @@ Marc Hoersken and licensed under the Apache License 2.0, see [LICENSE](LICENSE).
 ## Development
 
 ```bash
-python -m pip install -r requirements_lint.txt -r requirements_test.txt
+python -m pip install uv
+uv pip install -r requirements_lint.txt -r requirements_test.txt --override requirements_test_override.txt
 ruff check . && ruff format --check . && mypy
 python -m pytest
 ```
+
+The tests run on the Home Assistant 2026.12 beta, which brings the tilt model. The test
+package `pytest-homeassistant-custom-component` still pins 2026.10, so
+`requirements_test_override.txt` replaces that pin and `tests/ha_compat.py` adapts the
+test package. Both go away with a test package for 2026.12.
 
 The version in `manifest.json` stays `0.0.0`, the release workflow writes the tag of
 the GitHub release into it. The manifest pins the exact version of the library.
