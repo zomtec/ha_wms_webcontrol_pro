@@ -50,6 +50,7 @@ TILT_FEATURES = (
     | CoverEntityFeature.OPEN_TILT
     | CoverEntityFeature.CLOSE_TILT
     | CoverEntityFeature.SET_TILT_POSITION
+    | CoverEntityFeature.STOP_TILT
 )
 
 
@@ -416,6 +417,11 @@ class WebControlProSlatRotate(WebControlProSlat):
         # with the close position the slat is perpendicular to the ground.
         # This position will block the light best.
         await self._async_tilt(self._tilt_action.tilt_to_rotation(0), 0)
+
+    @override
+    async def async_stop_cover_tilt(self, **kwargs: Any) -> None:
+        """Stop the slats, the hub has one stop command for drive and rotation."""
+        await self.async_stop_cover()
 
     async def async_set_cover_position_and_tilt(self, **kwargs: Any) -> None:
         """Handle the service action call to set cover position and tilt."""

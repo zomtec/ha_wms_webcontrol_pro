@@ -197,6 +197,9 @@ minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rota
 Opening or closing such a cover also turns the slats to that end, like the WMS
 WebControl pro does. *Open tilt* turns the slats horizontal (rotation 0), which lets
 the most light through and is shown as tilt 50.
+*Stop tilt* sends the same stop command as *Stop*: the hub has one stop for the drive
+and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
+request 2 seconds later shows where the slats stopped.
 
 ### Travel times
 
