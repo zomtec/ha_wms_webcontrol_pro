@@ -2,7 +2,7 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.7.0.
+Requires `pywmswebcontrolpro` 0.8.0.
 
 Changed:
 
@@ -24,6 +24,8 @@ Changed:
   shows the new tilt.
 - The covers send their commands through the library, which keeps drive and rotation
   together.
+- A measured position and tilt are stored at once. Until now they reached the stored
+  state only with the next status request or command, so a restart in between lost them.
 
 ## 0.6.0 (unreleased)
 

@@ -1,6 +1,8 @@
 """Tests for the covers of the WMS WebControl pro integration."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -32,6 +34,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.state import async_reproduce_state
+from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -203,6 +206,45 @@ async def test_status_without_position_updates_the_tilt(
         cover.attributes[ATTR_CURRENT_POSITION]
         == before.attributes[ATTR_CURRENT_POSITION]
     )
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+async def test_measured_position_is_stored_at_once(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """A status after the setup is in the stored state without a further request."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    data = mock_config_entry.runtime_data
+    drive = data.hub.dests[ROLLER_ID].action(ACTION_DESC.RollerShutterBlindDrive)
+    gateway.queue_status(
+        ROLLER_ID,
+        {
+            "details": [
+                {
+                    "destinationId": ROLLER_ID,
+                    "data": {
+                        "productData": [
+                            {"actionId": drive.id, "value": {"percentage": 40}}
+                        ]
+                    },
+                }
+            ]
+        },
+    )
+
+    await data.coordinator.async_refresh_destination(ROLLER_ID)
+    await hass.async_block_till_done()
+
+    path = Path(
+        hass.config.path(
+            STORAGE_DIR,
+            f"{DOMAIN}-{mock_config_entry.entry_id}",
+            str(ROLLER_ID),
+            "state.json",
+        )
+    )
+    stored = json.loads(await hass.async_add_executor_job(path.read_text))
+    assert stored["actions"][str(drive.id)]["percentage"] == 40
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)

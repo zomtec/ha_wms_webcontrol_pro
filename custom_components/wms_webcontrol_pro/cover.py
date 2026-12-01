@@ -126,7 +126,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     async def async_added_to_hass(self) -> None:
         """Take over the status of the setup poll."""
         await super().async_added_to_hass()
-        self._take_measurement()
+        await self._async_take_measurement()
 
     @override
     async def async_will_remove_from_hass(self) -> None:
@@ -176,9 +176,12 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         """Return the rotation contained in a status result."""
         return None
 
-    @callback
-    def _take_measurement(self) -> None:
-        """Take over a new measured percentage or rotation while the cover stands still."""
+    async def _async_take_measurement(self) -> None:
+        """Take over a new measured percentage or rotation while the cover stands still.
+
+        The library updates the model before it stores it, so the model is
+        current as soon as this coroutine waits for the first time.
+        """
         outcome = self.coordinator.data.get(self._dest.id)
         if outcome is None or outcome is self._last_outcome:
             return
@@ -195,7 +198,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
             return
 
         # A status can contain the rotation without the percentage, it is used too.
-        result = self._cover.apply_measurement(percentage, rotation)
+        result = await self._cover.apply_measurement(percentage, rotation)
         self._sync_ticker()
         if not result.applied:
             return
@@ -211,7 +214,8 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @override
     def _handle_coordinator_update(self) -> None:
         """Take over the measurement and write the state."""
-        self._take_measurement()
+        # Started eagerly, the model has the measurement before the state is written.
+        self.hass.async_create_task(self._async_take_measurement(), eager_start=True)
         super()._handle_coordinator_update()
 
     # --- Position updates during a drive ---
