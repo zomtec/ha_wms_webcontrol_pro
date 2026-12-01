@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+Added:
+
+- Covers with tilt can stop the tilt. It sends the same stop command as stopping the
+  cover, the hub has one stop for the drive and the rotation. Useful for slat roofs,
+  which turn slowly.
+
 ## 0.5.0
 
 Requires `pywmswebcontrolpro` 0.5.0.

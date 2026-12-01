@@ -17,6 +17,7 @@ from homeassistant.components.cover import (
     SERVICE_SET_COVER_POSITION,
     SERVICE_SET_COVER_TILT_POSITION,
     SERVICE_STOP_COVER,
+    SERVICE_STOP_COVER_TILT,
 )
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
@@ -39,6 +40,7 @@ from custom_components.wms_webcontrol_pro.const import (
 )
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
+    WMS_WebControl_pro_API_actionType,
 )
 from pywmswebcontrolpro.store import TravelDirection
 
@@ -574,3 +576,56 @@ async def test_valance_is_named(
 
     assert hass.states.get(AWNING).name == "Markise"
     assert hass.states.get(VALANCE).name == "Markise Valance"
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.parametrize("service", [SERVICE_STOP_COVER, SERVICE_STOP_COVER_TILT])
+@pytest.mark.usefixtures("clock")
+async def test_stop_of_a_slat_cover_stops_the_rotation(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    service: str,
+) -> None:
+    """Both stops send the stop command of the destination, a poll shows the tilt.
+
+    Slat roofs turn slowly, so the slats can stop between two positions.
+    """
+    assert await setup_config_entry(hass, mock_config_entry)
+    dest = mock_config_entry.runtime_data.hub.dests[SLAT_ID]
+    stop_action = dest.action(
+        ACTION_DESC.ManualCommand, WMS_WebControl_pro_API_actionType.Stop
+    )
+    tilt_action = dest.action(ACTION_DESC.SlatRotate)
+    await _call(hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: 0})
+    gateway.queue_status(
+        SLAT_ID,
+        {
+            "details": [
+                {
+                    "destinationId": SLAT_ID,
+                    "data": {
+                        "productData": [
+                            {"actionId": tilt_action.id, "value": {"rotation": -20}}
+                        ]
+                    },
+                }
+            ]
+        },
+    )
+    gateway.commands.clear()
+
+    await _call(hass, service, SLAT)
+
+    (command,) = _drive_commands(gateway)
+    assert command["responseType"] == 1
+    assert command["actions"] == [
+        {"destinationId": SLAT_ID, "actionId": stop_action.id, "parameters": {}}
+    ]
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    cover = hass.states.get(SLAT)
+    assert cover is not None
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 63
