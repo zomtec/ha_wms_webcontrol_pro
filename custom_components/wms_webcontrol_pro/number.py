@@ -202,8 +202,18 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Send the rotation and check the result later."""
-        await self._async_command(self._action(rotation=value))
-        self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_ROTATION)
+        if not self._dest.hasAction(ACTION_DESC.SlatDrive):
+            await self._async_command(self._action(rotation=value))
+            self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_ROTATION)
+            return
+        # Through the cover commands of the library, so a running drive goes on
+        # and the cover shows the new tilt.
+        cover = self._dest.cover(ACTION_DESC.SlatDrive)
+        delay = await self._async_command(cover.set_rotation(value))
+        self.coordinator.async_update_listeners()
+        self.coordinator.async_schedule_refresh(
+            self._dest.id, delay, str(cover.drive.id)
+        )
 
 
 class WebControlProSlatRotationRaw(WebControlProSlatRotation):
