@@ -2,8 +2,23 @@
 
 ## 0.6.0 (unreleased)
 
+Requires `pywmswebcontrolpro` 0.6.0. The new attributes need Home Assistant 2026.12.
+
+Breaking changes:
+
+- Covers with tilt describe their tilt with the attributes `open_tilt_position`,
+  `closed_tilt_positions`, `tilt_start_angle` and `tilt_end_angle` of Home Assistant
+  2026.12. With the limits -75 and 75 the slats are open at tilt 50 and closed at tilt 0
+  and tilt 100. *Toggle tilt* at tilt 100 now opens the slats to tilt 50 instead of
+  closing them. Scenes, and in later releases the frontend and voice assistants, open
+  the slats to tilt 50 instead of 100.
+- *Close tilt* turns the slats to the end where they lie the flattest. With equal
+  limits nothing changes, with uneven limits such as -100 and 50 the slats now close at
+  -100 instead of 50.
+
 Added:
 
+- *Open tilt* turns the slats to the limit closest to 0 if 0 lies outside the limits.
 - Covers with tilt can stop the tilt. It sends the same stop command as stopping the
   cover, the hub has one stop for the drive and the rotation. Useful for slat roofs,
   which turn slowly.

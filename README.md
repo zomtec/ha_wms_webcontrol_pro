@@ -195,8 +195,22 @@ travel times for a smooth position display and for the opening and closing state
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
 Opening or closing such a cover also turns the slats to that end, like the WMS
-WebControl pro does. *Open tilt* turns the slats horizontal (rotation 0), which lets
-the most light through and is shown as tilt 50.
+WebControl pro does. The rotation of the hub is the slat angle in degrees, 0 is
+horizontal.
+
+- *Open tilt* turns the slats horizontal (rotation 0), which lets the most light
+  through and is tilt 50 with the limits -75 and 75. If 0 lies outside the limits, the
+  limit closest to 0 is open.
+- *Close tilt* turns the slats to the end where they lie the flattest, the largest
+  absolute rotation. With equal ends, such as -75 and 75, both count as closed and the
+  slats close at the maximum rotation (tilt 0), like the WMS WebControl pro does. A slat
+  roof with uneven limits, such as -100 and 50, closes at one end only.
+- From Home Assistant 2026.12 on, the cover reports this as the attributes
+  `open_tilt_position`, `closed_tilt_positions`, `tilt_start_angle` (the slat angle at
+  tilt 0) and `tilt_end_angle` (at tilt 100). They follow the rotation limits in use.
+  *Toggle tilt*, scenes and, in later releases, the frontend and voice assistants use
+  them.
+
 *Stop tilt* sends the same stop command as *Stop*: the hub has one stop for the drive
 and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
 request 2 seconds later shows where the slats stopped.
