@@ -195,7 +195,7 @@ travel times for a smooth position display and for the opening and closing state
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
 Opening or closing such a cover also turns the slats to that end, like the WMS
-WebControl pro does. The rotation of the hub is the slat angle in degrees, 0 is
+WebControl pro does, unless a tilt was set just before. The rotation of the hub is the slat angle in degrees, 0 is
 horizontal.
 
 - *Open tilt* turns the slats horizontal (rotation 0), which lets the most light
@@ -214,6 +214,29 @@ horizontal.
 *Stop tilt* sends the same stop command as *Stop*: the hub has one stop for the drive
 and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
 request 2 seconds later shows where the slats stopped.
+
+### Drive and tilt one after the other
+
+The gateway runs only the last command of a component: a tilt sent while a blind
+drives would stop the blind. The integration therefore sends the tilt together with the
+running drive, so the blind drives on and turns its slats at the end. This makes scenes
+and automations that set the position and then the tilt work without a special action.
+
+- A tilt during a drive is sent with the drive to its target. A drive counts as running
+  while the calculated drive runs, up to 2 seconds after its calculated end and, without
+  travel times, up to 0.5 seconds after the gateway accepted it.
+- A drive within 2 seconds after a tilt sends the tilt again. This also applies to
+  *Open* and *Close*, which otherwise turn the slats to the end like the WMS WebControl
+  pro does.
+- A new position during a drive with a tilt keeps that tilt.
+- After *Stop* nothing is repeated.
+
+Each of these cases sends a second command to the gateway, no more. A drive started
+with a wall switch or the WMS app is not known and not taken along.
+
+While a blind drives, its tilt shows where the drive turned the slats: tilt 100 while
+it drives up, tilt 0 while it drives down. The tilt that was sent applies when the drive
+ends, without one the tilt of the direction stays. *Stop* leaves the tilt where it is.
 
 ### Travel times
 
@@ -251,8 +274,11 @@ default, enable it in the entity settings if you need it.
 
 ### `wms_webcontrol_pro.set_cover_position_and_tilt`
 
-Moves a slat drive and its tilt to the target values with one request, so the two
-movements do not cancel each other. Fields: `position` and `tilt_position`, both 0 to 100.
+Moves a slat drive and its tilt to the target values with one request. Position and
+tilt one after the other work as well (see
+[Drive and tilt one after the other](#drive-and-tilt-one-after-the-other)), this action
+needs only one command and does not depend on travel times or timing. Fields:
+`position` and `tilt_position`, both 0 to 100.
 
 ## Data updates
 
@@ -302,7 +328,7 @@ host is redacted in the diagnostics.
 
 ## Examples
 
-Move a blind and tilt its slats with one request, so the tilt does not cancel the movement:
+Move a blind and tilt its slats with one request:
 
 ```yaml
 actions:

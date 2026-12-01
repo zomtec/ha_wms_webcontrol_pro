@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+Requires `pywmswebcontrolpro` 0.7.0.
+
+Changed:
+
+- A tilt during a drive no longer stops the blind: it is sent together with the drive to
+  its target, and a drive within 2 seconds after a tilt repeats the tilt. Scenes and
+  automations that set the position and then the tilt work without
+  `set_cover_position_and_tilt`, see the README. The action stays.
+- While a blind drives, the tilt shows where the drive turned the slats (100 up, 0
+  down). A drive without a tilt and *Stop* leave the slats there.
+- Covers accept the commands of several covers at once (`PARALLEL_UPDATES = 0`), the
+  library sends them to the gateway one after the other. In a scene the tilt of a cover
+  follows its own drive at once and is sent together with it.
+- *Raw rotation* during a drive is sent together with the drive as well, and the cover
+  shows the new tilt.
+- The covers send their commands through the library, which keeps drive and rotation
+  together.
+
 ## 0.6.0 (unreleased)
 
 Requires `pywmswebcontrolpro` 0.6.0. The new attributes need Home Assistant 2026.12.
