@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Changed:
+
+- A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
+  runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
+  (`pywmswebcontrolpro` 0.11.0).
+
 Documentation:
 
 - The README no longer says that the integration was only tested with a simulated
