@@ -149,7 +149,7 @@ a load) is a device that is connected to it.
 | Platform | Entities |
 | --- | --- |
 | Cover | Awning, valance, roller shutter or blind, slat drive and slat drive with tilt |
-| Number | Travel times, rotation limits and rotation of slat drives |
+| Number | Travel times, slat turn times, rotation limits and rotation of slat drives |
 | Button | Identify, reset of the rotation limits |
 | Light | Switchable lights and dimmers |
 | Switch | Loads |
@@ -194,7 +194,7 @@ travel times for a smooth position display and for the opening and closing state
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
 Opening or closing such a cover also turns the slats to that end, like the WMS
-WebControl pro does. The rotation of the hub is the slat angle in degrees, 0 is
+WebControl pro does, unless a tilt was set just before. The rotation of the hub is the slat angle in degrees, 0 is
 horizontal.
 
 - *Open tilt* turns the slats horizontal (rotation 0), which lets the most light
@@ -214,12 +214,44 @@ horizontal.
 and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
 request 2 seconds later shows where the slats stopped.
 
+### Drive and tilt one after the other
+
+The gateway runs only the last command of a component: a tilt sent while a blind
+drives would stop the blind. The integration therefore sends the tilt together with the
+running drive, so the blind drives on and turns its slats at the end. This makes scenes
+and automations that set the position and then the tilt work without a special action.
+
+- A tilt during a drive is sent with the drive to its target. A drive counts as running
+  while the calculated drive runs, up to 2 seconds after its calculated end and, without
+  travel times, up to 0.5 seconds after the gateway accepted it.
+- A drive within 2 seconds after a tilt sends the tilt again. This also applies to
+  *Open* and *Close*, which otherwise turn the slats to the end like the WMS WebControl
+  pro does.
+- A new position during a drive with a tilt keeps that tilt.
+- After *Stop* nothing is repeated.
+
+Each of these cases sends a second command to the gateway, no more. A drive started
+with a wall switch or the WMS app is not known and not taken along.
+
+While a blind drives, its tilt shows where the drive turns the slats. A drive has three
+parts: the slats first turn to the end of the direction (tilt 100 up, tilt 0 down), then
+the blind drives, then the slats turn to the tilt that was sent. Without one the tilt of
+the direction stays. A tilt alone turns over time as well. *Stop* leaves position and
+tilt where they are. The status request after a command comes 2 seconds after the whole
+movement, so it does not catch the slats while they turn.
+
 ### Travel times
 
 Every drive action has two number entities, *Opening time* and *Closing time* (in the
 configuration category). They hold the time of a full drive in seconds, 0 means unknown.
 Measure the time of a full drive with a stopwatch and enter it. The values are stored by
 the library.
+
+Slat drives with rotation also have *Slat turn time when opening* and *Slat turn time
+when closing*, the time in seconds the slats take for a full turn to the minimum and to
+the maximum rotation, like the two turn times in the device settings of the hub, in
+steps of 0.1 seconds. Both are 1.6 seconds by default. A smaller turn takes its share of
+the time of its direction, 0 turns the slats at once.
 
 ### Slat rotation
 
@@ -250,8 +282,11 @@ default, enable it in the entity settings if you need it.
 
 ### `wms_webcontrol_pro.set_cover_position_and_tilt`
 
-Moves a slat drive and its tilt to the target values with one request, so the two
-movements do not cancel each other. Fields: `position` and `tilt_position`, both 0 to 100.
+Moves a slat drive and its tilt to the target values with one request. Position and
+tilt one after the other work as well (see
+[Drive and tilt one after the other](#drive-and-tilt-one-after-the-other)), this action
+needs only one command and does not depend on travel times or timing. Fields:
+`position` and `tilt_position`, both 0 to 100.
 
 ## Data updates
 
@@ -301,7 +336,7 @@ host is redacted in the diagnostics.
 
 ## Examples
 
-Move a blind and tilt its slats with one request, so the tilt does not cancel the movement:
+Move a blind and tilt its slats with one request:
 
 ```yaml
 actions:
@@ -379,9 +414,9 @@ actions:
 The library stores its data in the directory `.storage/wms_webcontrol_pro-<entry id>/`.
 Each device has a directory of its own there, named by the id of its destination, with
 two files: `settings.json` holds the travel times and the rotation limits that were set
-or learned, `state.json` the last known position and tilt of the cover. A device
-without such data has no directory. The whole directory is removed when the config
-entry is removed.
+or learned, `state.json` the last known percentage and rotation of the cover, in the
+values of the gateway. A device without such data has no directory. The whole directory
+is removed when the config entry is removed.
 
 ## Acknowledgments
 

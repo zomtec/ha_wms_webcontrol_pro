@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import Awaitable, Callable, Iterable
-from typing import Any
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -23,10 +22,10 @@ from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_send_command(name: str, command: Awaitable[Any]) -> None:
+async def async_send_command[T](name: str, command: Awaitable[T]) -> T:
     """Send a command to the hub and report a failure to the caller."""
     try:
-        await command
+        return await command
     except WebControlProCommandError as err:
         _LOGGER.debug("Hub rejected a command for %s: %s", name, err.errors)
         raise HomeAssistantError(
@@ -116,9 +115,9 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
         """Return if the destination is reachable."""
         return super().available and self._dest.available
 
-    async def _async_command(self, command: Awaitable[Any]) -> None:
+    async def _async_command[T](self, command: Awaitable[T]) -> T:
         """Send a command for the destination to the hub."""
-        await async_send_command(str(self._dest), command)
+        return await async_send_command(str(self._dest), command)
 
 
 class WebControlProHubEntity(CoordinatorEntity[WebControlProCoordinator]):

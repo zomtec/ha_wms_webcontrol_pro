@@ -25,6 +25,8 @@ PARALLEL_UPDATES = 1
 
 # Longest travel time that can be entered, no drive needs more than this.
 MAX_TRAVEL_TIME = 600
+# Longest turn time of slats that can be entered, slat roofs turn slowly.
+MAX_TURN_TIME = 120
 
 # Drive actions that become a cover, the key tells the valance from the awning.
 TRAVEL_TIME_DRIVES: tuple[tuple[ACTION_DESC, str], ...] = (
@@ -55,6 +57,12 @@ def _entities(
         for direction in TravelDirection
     ]
     if dest.hasAction(ACTION_DESC.SlatRotate):
+        if dest.hasAction(ACTION_DESC.SlatDrive):
+            # Only the movement model of a cover uses the turn times.
+            entities.extend(
+                WebControlProTurnTime(coordinator, dest, direction)
+                for direction in TravelDirection
+            )
         entities.append(WebControlProSlatRangeMin(coordinator, dest))
         entities.append(WebControlProSlatRangeMax(coordinator, dest))
         entities.append(WebControlProSlatRotationRaw(coordinator, dest))
@@ -99,6 +107,46 @@ class WebControlProTravelTime(WebControlProEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Store the travel time, the library keeps it."""
         await self._action.set_travel_time(self._direction, value)
+        self.async_write_ha_state()
+
+
+class WebControlProTurnTime(WebControlProEntity, NumberEntity):
+    """Turn time of the slats over the whole rotation range in one direction.
+
+    Like in the device settings of the hub, opening turns to the minimum
+    rotation and closing to the maximum.
+    """
+
+    _attr_device_class = NumberDeviceClass.DURATION
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = 0
+    _attr_native_max_value = MAX_TURN_TIME
+    _attr_native_step = 0.1
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+
+    def __init__(
+        self,
+        coordinator: WebControlProCoordinator,
+        dest: Destination,
+        direction: TravelDirection,
+    ) -> None:
+        """Initialize the turn time of the rotation action."""
+        self._attr_translation_key = f"turn-time-{direction.value}"
+        super().__init__(coordinator, dest, self._attr_translation_key)
+        self._action = dest.action(ACTION_DESC.SlatRotate)
+        self._direction = direction
+
+    @property
+    @override
+    def native_value(self) -> float:
+        """Return the stored turn time."""
+        return self._action.settings.turn_time(self._direction)
+
+    @override
+    async def async_set_native_value(self, value: float) -> None:
+        """Store the turn time, the library keeps it."""
+        await self._action.set_turn_time(self._direction, value)
         self.async_write_ha_state()
 
 
@@ -202,8 +250,18 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Send the rotation and check the result later."""
-        await self._async_command(self._action(rotation=value))
-        self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_ROTATION)
+        if not self._dest.hasAction(ACTION_DESC.SlatDrive):
+            await self._async_command(self._action(rotation=value))
+            self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_ROTATION)
+            return
+        # Through the cover commands of the library, so a running drive goes on
+        # and the cover shows the new tilt.
+        cover = self._dest.cover(ACTION_DESC.SlatDrive)
+        delay = await self._async_command(cover.set_rotation(value))
+        self.coordinator.async_update_listeners()
+        self.coordinator.async_schedule_refresh(
+            self._dest.id, delay, str(cover.drive.id)
+        )
 
 
 class WebControlProSlatRotationRaw(WebControlProSlatRotation):

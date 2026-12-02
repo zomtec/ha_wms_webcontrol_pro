@@ -1,6 +1,8 @@
 """Tests for the covers of the WMS WebControl pro integration."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -28,9 +30,11 @@ from homeassistant.components.number import (
     SERVICE_SET_VALUE,
 )
 from homeassistant.const import ATTR_ENTITY_ID, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.state import async_reproduce_state
+from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -87,7 +91,7 @@ class FakeClock:
 def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     """Control the time of the calculated drives."""
     fake = FakeClock()
-    monkeypatch.setattr("custom_components.wms_webcontrol_pro.cover.monotonic", fake)
+    monkeypatch.setattr("pywmswebcontrolpro.cover.monotonic", fake)
     return fake
 
 
@@ -202,6 +206,45 @@ async def test_status_without_position_updates_the_tilt(
         cover.attributes[ATTR_CURRENT_POSITION]
         == before.attributes[ATTR_CURRENT_POSITION]
     )
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+async def test_measured_position_is_stored_at_once(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """A status after the setup is in the stored state without a further request."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    data = mock_config_entry.runtime_data
+    drive = data.hub.dests[ROLLER_ID].action(ACTION_DESC.RollerShutterBlindDrive)
+    gateway.queue_status(
+        ROLLER_ID,
+        {
+            "details": [
+                {
+                    "destinationId": ROLLER_ID,
+                    "data": {
+                        "productData": [
+                            {"actionId": drive.id, "value": {"percentage": 40}}
+                        ]
+                    },
+                }
+            ]
+        },
+    )
+
+    await data.coordinator.async_refresh_destination(ROLLER_ID)
+    await hass.async_block_till_done()
+
+    path = Path(
+        hass.config.path(
+            STORAGE_DIR,
+            f"{DOMAIN}-{mock_config_entry.entry_id}",
+            str(ROLLER_ID),
+            "state.json",
+        )
+    )
+    stored = json.loads(await hass.async_add_executor_job(path.read_text))
+    assert stored["actions"][str(drive.id)]["percentage"] == 40
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
@@ -492,7 +535,14 @@ async def test_position_and_tilt_service_sends_both_in_one_request(
             0,
             0,
         ),
-        (SERVICE_SET_COVER_POSITION, {ATTR_POSITION: 30}, [{"percentage": 70}], 30, 50),
+        # The slats keep the tilt of the direction, upwards here.
+        (
+            SERVICE_SET_COVER_POSITION,
+            {ATTR_POSITION: 30},
+            [{"percentage": 70}],
+            30,
+            100,
+        ),
     ],
 )
 @pytest.mark.usefixtures("clock")
@@ -508,6 +558,7 @@ async def test_slat_cover_tilts_with_open_and_close(
 ) -> None:
     """Opening and closing turn the slats to the end, a position in between does not."""
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     gateway.commands.clear()
 
     await _call(hass, service, SLAT, **data)
@@ -571,6 +622,7 @@ async def test_open_and_close_tilt_follow_the_tilt_model(
     With two flattest ends the slats close at the maximum rotation, tilt 0.
     """
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     tilt_action = mock_config_entry.runtime_data.hub.dests[SLAT_ID].action(
         ACTION_DESC.SlatRotate
     )
@@ -722,6 +774,7 @@ async def test_toggle_tilt_opens_closed_slats(
 ) -> None:
     """Both ends count as closed with even limits, toggle opens them to 0 degrees."""
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     await _call(
         hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: start}
     )
@@ -787,3 +840,223 @@ async def test_cover_without_a_rotation_range_has_no_angles(
     ]
     assert CoverEntityCapabilityAttribute.TILT_START_ANGLE not in cover.attributes
     assert CoverEntityCapabilityAttribute.TILT_END_ANGLE not in cover.attributes
+
+
+async def _slat_with_travel_times(entry: MockConfigEntry) -> None:
+    """Give the slat cover a travel time of 40 s, 60 % take 24 s.
+
+    The slats turn at once, the tests of the turn time set it themselves.
+    """
+    action = entry.runtime_data.hub.dests[SLAT_ID].action(ACTION_DESC.SlatDrive)
+    for direction in TravelDirection:
+        await action.set_travel_time(direction, 40)
+    await _slats_turn_at_once(entry)
+
+
+async def _slats_turn_at_once(entry: MockConfigEntry) -> None:
+    """Set the turn times of the slats to 0."""
+    rotation = entry.runtime_data.hub.dests[SLAT_ID].action(ACTION_DESC.SlatRotate)
+    for direction in TravelDirection:
+        await rotation.set_turn_time(direction, 0)
+
+
+async def _advance(hass: HomeAssistant, clock: FakeClock, seconds: float) -> None:
+    """Move the drive clock and the time of Home Assistant on."""
+    clock.now += seconds
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_tilt_during_a_drive_is_sent_with_the_drive(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The slats turn at the end instead of stopping the drive."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
+    await _advance(hass, clock, 10)
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: 50})
+
+    (command,) = _drive_commands(gateway)
+    assert _parameters(command) == [{"percentage": 40}, {"rotation": 0}]
+    cover = hass.states.get(SLAT)
+    assert cover.state == "opening"
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 100
+    await _advance(hass, clock, 14)
+    cover = hass.states.get(SLAT)
+    assert cover.state == "open"
+    assert cover.attributes[ATTR_CURRENT_POSITION] == 60
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 50
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_status_is_requested_after_the_combined_drive(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The settle poll waits for the rest of the drive."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
+    await _advance(hass, clock, 10)
+    await _call(hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: 50})
+    gateway.commands.clear()
+    now = dt_util.utcnow()
+
+    async_fire_time_changed(hass, now + timedelta(seconds=15))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    requests_before_settled = len(gateway.commands_named("getStatus"))
+    async_fire_time_changed(hass, now + timedelta(seconds=17))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert requests_before_settled == 0
+    assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
+        [SLAT_ID]
+    ]
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_drive_soon_after_a_tilt_repeats_the_tilt(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """Tilt first and drive after it, the slats end at the tilt."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: 20})
+    clock.now += 1
+    await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
+
+    assert [_parameters(c) for c in _drive_commands(gateway)] == [
+        [{"rotation": 45}],
+        [{"percentage": 40}, {"rotation": 45}],
+    ]
+    assert hass.states.get(SLAT).attributes[ATTR_CURRENT_TILT_POSITION] == 20
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_stop_during_a_drive_keeps_the_tilt_of_the_direction(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The slats stay where the drive turned them, the tilt for the end is dropped."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_SET_COVER_POSITION_AND_TILT,
+        {ATTR_ENTITY_ID: SLAT, ATTR_POSITION: 60, ATTR_TILT_POSITION: 50},
+        blocking=True,
+    )
+    await _advance(hass, clock, 10)
+
+    await _call(hass, SERVICE_STOP_COVER, SLAT)
+
+    cover = hass.states.get(SLAT)
+    assert cover.attributes[ATTR_CURRENT_POSITION] == 25
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 100
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("clock")
+async def test_scene_with_position_and_tilt_sends_the_tilt_with_the_drive(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """Scenes set the position and then the tilt of a cover."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    gateway.commands.clear()
+
+    await async_reproduce_state(
+        hass,
+        [
+            State(
+                SLAT,
+                "open",
+                {ATTR_CURRENT_POSITION: 60, ATTR_CURRENT_TILT_POSITION: 50},
+            )
+        ],
+    )
+
+    assert [_parameters(c) for c in _drive_commands(gateway)] == [
+        [{"percentage": 40}],
+        [{"percentage": 40}, {"rotation": 0}],
+    ]
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_scene_with_many_covers_sends_each_tilt_with_its_drive(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """Without travel times, each tilt arrives right after the drive of its cover.
+
+    The hub takes a while for each command. The commands of the other covers
+    must not delay the tilt beyond the window of an untimed drive.
+    """
+    assert await setup_config_entry(hass, mock_config_entry)
+    covers = hass.states.async_entity_ids(COVER_DOMAIN)
+    gateway.commands.clear()
+    gateway.action_delay = 0.15
+
+    await async_reproduce_state(
+        hass,
+        [
+            State(
+                entity_id,
+                "open",
+                {ATTR_CURRENT_POSITION: 30, ATTR_CURRENT_TILT_POSITION: 50},
+            )
+            for entity_id in covers
+        ],
+    )
+
+    sent = [_parameters(c) for c in _drive_commands(gateway)]
+    assert len(covers) == 7
+    assert sent.count([{"percentage": 70}]) == len(covers)
+    assert sent.count([{"percentage": 70}, {"rotation": 0}]) == len(covers)
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_raw_rotation_during_a_drive_is_sent_with_the_drive(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The rotation number goes through the same commands as the cover."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    raw = er.async_get(hass).async_get_entity_id(
+        NUMBER_DOMAIN, DOMAIN, f"{SLAT_ID}-rotation-raw"
+    )
+    await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
+    await _advance(hass, clock, 10)
+    gateway.commands.clear()
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: raw, ATTR_VALUE: -75},
+        blocking=True,
+    )
+    await _advance(hass, clock, 14)
+
+    (command,) = _drive_commands(gateway)
+    assert _parameters(command) == [{"percentage": 40}, {"rotation": -75}]
+    cover = hass.states.get(SLAT)
+    assert cover.attributes[ATTR_CURRENT_POSITION] == 60
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 100
