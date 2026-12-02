@@ -1,50 +1,14 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.7.0
 
-Requires `pywmswebcontrolpro` 0.10.1, which waits 2 seconds after a command before a
-status request, sends a stop only once, keeps a turn time of the slats for each
-direction and turns the slats while the drive starts. It logs its requests, the answers with their time, the statuses and the
-movement model at debug level.
+Requires `pywmswebcontrolpro` 0.10.1 and Home Assistant 2026.12.0 or newer (was
+2026.10.0). The library waits 2 seconds after a command before a status request, sends
+a stop only once, keeps a turn time of the slats for each direction and turns the slats
+while the drive starts. It logs its requests, the answers with their time, the statuses
+and the movement model at debug level.
 
-Added:
-
-- The number entities *Slat turn time when opening* and *Slat turn time when closing*
-  of slat drives with rotation: the time of a full turn of the slats in each direction,
-  like in the device settings of the hub, 1.6 seconds each by default, in steps of 0.1
-  seconds.
-
-Changed:
-
-- The slats turn over time: as a drive starts, the motor turns them to the end of its
-  direction while the cover drives, and after the target it turns them to the tilt that
-  was sent. A tilt alone turns over time too.
-  The status request after a command waits for the whole movement, so it no longer shows
-  the slats halfway through their turn.
-- The library calculates in the values of the gateway only, percent of the drive and
-  degrees of the rotation. The integration converts them to the position and tilt of
-  Home Assistant. The last state stored by 0.6.0 is not taken over: after the update a
-  cover shows its position once the first status request answers. Travel times and
-  rotation limits stay.
-- A tilt during a drive no longer stops the blind: it is sent together with the drive to
-  its target, and a drive within 2 seconds after a tilt repeats the tilt. Scenes and
-  automations that set the position and then the tilt work without
-  `set_cover_position_and_tilt`, see the README. The action stays.
-- While a blind drives, the tilt shows where the drive turned the slats (100 up, 0
-  down). A drive without a tilt and *Stop* leave the slats there.
-- Covers accept the commands of several covers at once (`PARALLEL_UPDATES = 0`), the
-  library sends them to the gateway one after the other. In a scene the tilt of a cover
-  follows its own drive at once and is sent together with it.
-- *Raw rotation* during a drive is sent together with the drive as well, and the cover
-  shows the new tilt.
-- The covers send their commands through the library, which keeps drive and rotation
-  together.
-- A measured position and tilt are stored at once. Until now they reached the stored
-  state only with the next status request or command, so a restart in between lost them.
-
-## 0.6.0 (unreleased)
-
-Requires `pywmswebcontrolpro` 0.6.0 and Home Assistant 2026.12.0 or newer (was 2026.10.0).
+0.6.0 was only published as pre-releases, its changes are part of this release.
 
 Breaking changes:
 
@@ -64,6 +28,37 @@ Added:
 - Covers with tilt can stop the tilt. It sends the same stop command as stopping the
   cover, the hub has one stop for the drive and the rotation. Useful for slat roofs,
   which turn slowly.
+- The number entities *Slat turn time when opening* and *Slat turn time when closing*
+  of slat drives with rotation: the time of a full turn of the slats in each direction,
+  like in the device settings of the hub, 1.6 seconds each by default, in steps of 0.1
+  seconds.
+
+Changed:
+
+- The slats turn over time: as a drive starts, the motor turns them to the end of its
+  direction while the cover drives, and after the target it turns them to the tilt that
+  was sent. A tilt alone turns over time too. The status request after a command waits
+  for the whole movement, so it no longer shows the slats halfway through their turn.
+- The library calculates in the values of the gateway only, percent of the drive and
+  degrees of the rotation. The integration converts them to the position and tilt of
+  Home Assistant. The last state stored by earlier versions is not taken over: after
+  the update a cover shows its position once the first status request answers. Travel
+  times and rotation limits stay.
+- A tilt during a drive no longer stops the blind: it is sent together with the drive to
+  its target, and a drive within 2 seconds after a tilt repeats the tilt. Scenes and
+  automations that set the position and then the tilt work without
+  `set_cover_position_and_tilt`, see the README. The action stays.
+- While a blind drives, the tilt shows where the drive turned the slats (100 up, 0
+  down). A drive without a tilt and *Stop* leave the slats there.
+- Covers accept the commands of several covers at once (`PARALLEL_UPDATES = 0`), the
+  library sends them to the gateway one after the other. In a scene the tilt of a cover
+  follows its own drive at once and is sent together with it.
+- *Raw rotation* during a drive is sent together with the drive as well, and the cover
+  shows the new tilt.
+- The covers send their commands through the library, which keeps drive and rotation
+  together.
+- A measured position and tilt are stored at once. Until now they reached the stored
+  state only with the next status request or command, so a restart in between lost them.
 
 ## 0.5.0
 
