@@ -8,6 +8,13 @@ Changed:
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
 
+Fixed:
+
+- A light, dimmer or switch shows the state it was switched to also when no status of
+  it came through before, for example after a radio busy answer. Until now it stayed
+  unknown until the next status. Lights and switches use the commands of the library
+  for them (`Destination.light()`, `Destination.load()`, `pywmswebcontrolpro` 0.11.0).
+
 Documentation:
 
 - The README no longer says that the integration was only tested with a simulated

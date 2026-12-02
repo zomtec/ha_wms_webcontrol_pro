@@ -14,6 +14,7 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -32,6 +33,7 @@ from .helpers import read_configuration, setup_config_entry
 LIGHT_ID = 97358
 SWITCH_ID = 499120
 SCENE_ID = 687471
+BUSY = {"errors": [0x50005]}
 
 LIGHT_SETUP = ("config_prod_light_switch.json", "status_prod_light_switch.json")
 DIMMER_SETUP = ("config_prod_awning_dimmer.json", "status_prod_dimmer.json")
@@ -88,6 +90,49 @@ async def test_turning_shows_the_new_state_and_checks_it_later(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(gateway.commands_named("getStatus")) == 1
+
+
+@pytest.mark.parametrize(
+    ("gateway", "domain", "dest_id", "service_data", "attributes"),
+    [
+        (LIGHT_SETUP, LIGHT_DOMAIN, LIGHT_ID, {}, {}),
+        (DIMMER_SETUP, LIGHT_DOMAIN, LIGHT_ID, {}, {ATTR_BRIGHTNESS: None}),
+        (
+            DIMMER_SETUP,
+            LIGHT_DOMAIN,
+            LIGHT_ID,
+            {ATTR_BRIGHTNESS: 128},
+            {ATTR_BRIGHTNESS: 128},
+        ),
+        (SWITCH_SETUP, SWITCH_DOMAIN, SWITCH_ID, {}, {}),
+    ],
+    indirect=["gateway"],
+)
+async def test_turning_on_after_a_busy_status_shows_on(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    domain: str,
+    dest_id: int,
+    service_data: dict[str, int],
+    attributes: dict[str, int | None],
+) -> None:
+    """A light or load whose status never came through shows the switched state."""
+    gateway.queue_status(dest_id, BUSY)
+    assert await setup_config_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, domain, str(dest_id))
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+    await hass.services.async_call(
+        domain,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: entity_id, **service_data},
+        blocking=True,
+    )
+
+    state = hass.states.get(entity_id)
+    assert state.state == STATE_ON
+    assert {key: state.attributes.get(key) for key in attributes} == attributes
 
 
 @pytest.mark.parametrize("gateway", [DIMMER_SETUP], indirect=True)
