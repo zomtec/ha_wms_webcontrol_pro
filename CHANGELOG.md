@@ -7,6 +7,10 @@ Changed:
 - A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
+- A stop of an awning or its valance stops both covers, and a command to one of them
+  sends a running drive of the other again (`pywmswebcontrolpro` 0.11.0). This is
+  assumed, not tested on a hub. A cover that the stop of the other one ends shows it
+  at the next position update instead of after the next status request.
 
 Documentation:
 
