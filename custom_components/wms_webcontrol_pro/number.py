@@ -58,8 +58,11 @@ def _entities(
     ]
     if dest.hasAction(ACTION_DESC.SlatRotate):
         if dest.hasAction(ACTION_DESC.SlatDrive):
-            # Only the movement model of a cover uses the turn time.
-            entities.append(WebControlProTurnTime(coordinator, dest))
+            # Only the movement model of a cover uses the turn times.
+            entities.extend(
+                WebControlProTurnTime(coordinator, dest, direction)
+                for direction in TravelDirection
+            )
         entities.append(WebControlProSlatRangeMin(coordinator, dest))
         entities.append(WebControlProSlatRangeMax(coordinator, dest))
         entities.append(WebControlProSlatRotationRaw(coordinator, dest))
@@ -108,7 +111,11 @@ class WebControlProTravelTime(WebControlProEntity, NumberEntity):
 
 
 class WebControlProTurnTime(WebControlProEntity, NumberEntity):
-    """Turn time of the slats from the minimum to the maximum rotation."""
+    """Turn time of the slats over the whole rotation range in one direction.
+
+    Like in the device settings of the hub, opening turns to the minimum
+    rotation and closing to the maximum.
+    """
 
     _attr_device_class = NumberDeviceClass.DURATION
     _attr_entity_category = EntityCategory.CONFIG
@@ -117,25 +124,29 @@ class WebControlProTurnTime(WebControlProEntity, NumberEntity):
     _attr_native_max_value = MAX_TURN_TIME
     _attr_native_step = 0.1
     _attr_native_unit_of_measurement = UnitOfTime.SECONDS
-    _attr_translation_key = "turn-time"
 
     def __init__(
-        self, coordinator: WebControlProCoordinator, dest: Destination
+        self,
+        coordinator: WebControlProCoordinator,
+        dest: Destination,
+        direction: TravelDirection,
     ) -> None:
         """Initialize the turn time of the rotation action."""
+        self._attr_translation_key = f"turn-time-{direction.value}"
         super().__init__(coordinator, dest, self._attr_translation_key)
         self._action = dest.action(ACTION_DESC.SlatRotate)
+        self._direction = direction
 
     @property
     @override
     def native_value(self) -> float:
         """Return the stored turn time."""
-        return self._action.settings.turn_time
+        return self._action.settings.turn_time(self._direction)
 
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Store the turn time, the library keeps it."""
-        await self._action.set_turn_time(value)
+        await self._action.set_turn_time(self._direction, value)
         self.async_write_ha_state()
 
 

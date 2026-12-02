@@ -8,8 +8,10 @@ level.
 
 Added:
 
-- The number entity *Slat turn time* of slat drives with rotation: the time of a full
-  turn of the slats, 1.6 seconds by default, in steps of 0.1 seconds.
+- The number entities *Slat turn time when opening* and *Slat turn time when closing*
+  of slat drives with rotation: the time of a full turn of the slats in each direction,
+  like in the device settings of the hub, 1.6 seconds each by default, in steps of 0.1
+  seconds.
 
 Changed:
 

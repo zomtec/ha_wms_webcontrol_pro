@@ -85,10 +85,11 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 @pytest.fixture(autouse=True)
 def no_request_spacing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Do not wait between status requests in tests."""
+    """Do not wait between status requests or after commands in tests."""
     monkeypatch.setattr(
         "custom_components.wms_webcontrol_pro.STATUS_REQUEST_SPACING", 0
     )
+    monkeypatch.setattr("pywmswebcontrolpro.webcontrol.DEFAULT_COMMAND_SPACING", 0)
 
 
 @pytest.fixture

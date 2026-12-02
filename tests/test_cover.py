@@ -854,9 +854,10 @@ async def _slat_with_travel_times(entry: MockConfigEntry) -> None:
 
 
 async def _slats_turn_at_once(entry: MockConfigEntry) -> None:
-    """Set the turn time of the slats to 0."""
+    """Set the turn times of the slats to 0."""
     rotation = entry.runtime_data.hub.dests[SLAT_ID].action(ACTION_DESC.SlatRotate)
-    await rotation.set_turn_time(0)
+    for direction in TravelDirection:
+        await rotation.set_turn_time(direction, 0)
 
 
 async def _advance(hass: HomeAssistant, clock: FakeClock, seconds: float) -> None:

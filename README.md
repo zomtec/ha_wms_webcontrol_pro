@@ -150,7 +150,7 @@ a load) is a device that is connected to it.
 | Platform | Entities |
 | --- | --- |
 | Cover | Awning, valance, roller shutter or blind, slat drive and slat drive with tilt |
-| Number | Travel times, slat turn time, rotation limits and rotation of slat drives |
+| Number | Travel times, slat turn times, rotation limits and rotation of slat drives |
 | Button | Identify, reset of the rotation limits |
 | Light | Switchable lights and dimmers |
 | Switch | Loads |
@@ -248,9 +248,11 @@ configuration category). They hold the time of a full drive in seconds, 0 means 
 Measure the time of a full drive with a stopwatch and enter it. The values are stored by
 the library.
 
-Slat drives with rotation also have *Slat turn time*, the time in seconds the slats take
-to turn from the minimum to the maximum rotation, in steps of 0.1 seconds. The default
-is 1.6 seconds. A smaller turn takes its share of that time, 0 turns the slats at once.
+Slat drives with rotation also have *Slat turn time when opening* and *Slat turn time
+when closing*, the time in seconds the slats take for a full turn to the minimum and to
+the maximum rotation, like the two turn times in the device settings of the hub, in
+steps of 0.1 seconds. Both are 1.6 seconds by default. A smaller turn takes its share of
+the time of its direction, 0 turns the slats at once.
 
 ### Slat rotation
 

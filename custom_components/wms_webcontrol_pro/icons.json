@@ -27,7 +27,10 @@
       "valance-travel-time-close": {
         "default": "mdi:timer-sand"
       },
-      "turn-time": {
+      "turn-time-open": {
+        "default": "mdi:timer-sand"
+      },
+      "turn-time-close": {
         "default": "mdi:timer-sand"
       }
     },
