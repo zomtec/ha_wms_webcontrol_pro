@@ -935,7 +935,7 @@ async def test_drive_soon_after_a_tilt_repeats_the_tilt(
     gateway.commands.clear()
 
     await _call(hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: 20})
-    clock.now += 1
+    clock.now += 0.4
     await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
 
     assert [_parameters(c) for c in _drive_commands(gateway)] == [

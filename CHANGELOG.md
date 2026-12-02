@@ -2,13 +2,29 @@
 
 ## Unreleased
 
+Changed:
+
+- A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
+  runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
+  (`pywmswebcontrolpro` 0.11.0).
+
 Fixed:
 
 - A light, dimmer or switch shows the state it was switched to also when no status of
   it came through before, for example after a radio busy answer. Until now it stayed
   unknown until the next status. Lights and switches use the commands of the library
-  for them (`Destination.light()`, `Destination.load()`), which needs
-  `pywmswebcontrolpro` 0.11.0.
+  for them (`Destination.light()`, `Destination.load()`, `pywmswebcontrolpro` 0.11.0).
+
+Documentation:
+
+- The README no longer says that the integration was only tested with a simulated
+  gateway.
+- A drive of a slat drive has two parts in the README, like in the library since
+  0.10.1: the slats turn to the end of the direction while the blind drives, then to the
+  tilt that was sent.
+- The README says that the device of a component renamed in the gateway takes over the
+  new name, and that learned and set rotation limits are stored alike and both reset by
+  the button.
 
 ## 0.7.0
 
