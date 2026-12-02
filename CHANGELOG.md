@@ -2,9 +2,9 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.10.0, which waits 2 seconds after a command before a
-status request, sends a stop only once and keeps a turn time of the slats for each
-direction. It logs its requests, the answers with their time, the statuses and the
+Requires `pywmswebcontrolpro` 0.10.1, which waits 2 seconds after a command before a
+status request, sends a stop only once, keeps a turn time of the slats for each
+direction and turns the slats while the drive starts. It logs its requests, the answers with their time, the statuses and the
 movement model at debug level.
 
 Added:
@@ -16,8 +16,9 @@ Added:
 
 Changed:
 
-- The slats turn over time: a drive first turns them to the end of its direction, then
-  drives, then turns them to the tilt that was sent. A tilt alone turns over time too.
+- The slats turn over time: as a drive starts, the motor turns them to the end of its
+  direction while the cover drives, and after the target it turns them to the tilt that
+  was sent. A tilt alone turns over time too.
   The status request after a command waits for the whole movement, so it no longer shows
   the slats halfway through their turn.
 - The library calculates in the values of the gateway only, percent of the drive and
