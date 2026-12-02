@@ -2,7 +2,8 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.9.0.
+Requires `pywmswebcontrolpro` 0.9.1, which logs its requests, the statuses and the
+movement model at debug level.
 
 Added:
 
