@@ -244,7 +244,8 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         finished = self._cover.advance()
         self._sync_ticker()
         after = (self.current_cover_position, self.current_cover_tilt_position)
-        if finished or after != before:
+        # A stop of the other drive of the destination ends the drive as well.
+        if finished or after != before or self._unsub_tick is None:
             self.async_write_ha_state()
 
     # --- Commands ---

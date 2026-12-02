@@ -158,7 +158,10 @@ a load) is a device that is connected to it.
 | Sensor | Polling statistics of the gateway and of each destination |
 
 An awning with a valance has two covers, one for each drive, the second one is named
-*Valance*. The valance has its own travel times.
+*Valance*. The valance has its own travel times. A stop of either cover stops both, and
+a command to one of them sends a running drive of the other again. This is an
+assumption of the library that has not been tested on a hub; please open an issue if
+your awning and valance behave differently.
 
 ### Diagnostic entities
 
