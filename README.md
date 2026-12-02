@@ -51,7 +51,7 @@ a gateway.
 
 ## Requirements
 
-- Home Assistant 2026.10.0 or newer.
+- Home Assistant 2026.12.0 or newer.
 - A WMS WebControl pro reachable from Home Assistant by host name or IP address.
 - The domain is `wms_webcontrol_pro`. It can be installed next to the core
   integration [`wmspro`](https://github.com/home-assistant/core/tree/dev/homeassistant/components/wmspro), but both must never control the same gateway at the same time.
@@ -83,8 +83,7 @@ a component gets is described in [Entities](#entities).
 
 The integration is installed from the Home Assistant Marketplace (formerly HACS). It is
 not part of the default catalog yet, so the repository has to be added as a custom
-repository first. On Home Assistant 2026.10, which has no Marketplace yet, use
-[HACS](https://hacs.xyz).
+repository first.
 
 [![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zomtec&repository=ha_wms_webcontrol_pro&category=integration)
 
@@ -437,7 +436,7 @@ ruff check . && ruff format --check . && mypy
 python -m pytest
 ```
 
-The tests run on the Home Assistant 2026.12 beta, which brings the tilt model. The test
+The tests run on Home Assistant 2026.12, which brings the tilt model. The test
 package `pytest-homeassistant-custom-component` still pins 2026.10, so
 `requirements_test_override.txt` replaces that pin and `tests/ha_compat.py` adapts the
 test package. Both go away with a test package for 2026.12.
