@@ -361,6 +361,34 @@ class WebControlProSlatRotate(WebControlProSlat):
         """Return current position of cover tilt."""
         return self._model.tilt
 
+    # The library derives the tilt model from the rotation limits in use, which
+    # change at runtime, so these are properties and not _attr_ values.
+    @property
+    @override
+    def open_tilt_position(self) -> int:
+        """Return the tilt of open slats."""
+        return self._tilt_action.open_tilt
+
+    @property
+    @override
+    def closed_tilt_positions(self) -> list[int]:
+        """Return the tilts of closed slats."""
+        return self._tilt_action.closed_tilts
+
+    @property
+    @override
+    def tilt_start_angle(self) -> int | None:
+        """Return the slat angle at tilt 0."""
+        angles = self._tilt_action.tilt_angles
+        return None if angles is None else angles[0]
+
+    @property
+    @override
+    def tilt_end_angle(self) -> int | None:
+        """Return the slat angle at tilt 100."""
+        angles = self._tilt_action.tilt_angles
+        return None if angles is None else angles[1]
+
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover and tilt to minimum like the WMS WebControl pro."""
@@ -403,20 +431,16 @@ class WebControlProSlatRotate(WebControlProSlat):
 
     @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
-        """Open the cover tilt."""
-        # 0 is the open position for the tilt in WMS WebControl pro,
-        # with the open position the slat is parallel to the ground.
-        # This position will let the most light through and
-        # is required to fully store the cover in the box.
-        await self._async_tilt(0, self._tilt_action.rotation_to_tilt(0))
+        """Turn the slats to the open tilt of the library."""
+        await self._async_tilt(
+            self._tilt_action.open_rotation, self._tilt_action.open_tilt
+        )
 
     @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
-        """Close the cover tilt."""
-        # maxValue is the close position for the tilt in WMS WebControl pro,
-        # with the close position the slat is perpendicular to the ground.
-        # This position will block the light best.
-        await self._async_tilt(self._tilt_action.tilt_to_rotation(0), 0)
+        """Turn the slats to the first closed tilt of the library."""
+        tilt = self._tilt_action.closed_tilts[0]
+        await self._async_tilt(self._tilt_action.tilt_to_rotation(tilt), tilt)
 
     @override
     async def async_stop_cover_tilt(self, **kwargs: Any) -> None:

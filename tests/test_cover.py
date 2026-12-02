@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.cover import (
@@ -18,8 +19,15 @@ from homeassistant.components.cover import (
     SERVICE_SET_COVER_TILT_POSITION,
     SERVICE_STOP_COVER,
     SERVICE_STOP_COVER_TILT,
+    SERVICE_TOGGLE_COVER_TILT,
+    CoverEntityCapabilityAttribute,
 )
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.components.number import (
+    ATTR_VALUE,
+    DOMAIN as NUMBER_DOMAIN,
+    SERVICE_SET_VALUE,
+)
+from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -27,10 +35,12 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
+    snapshot_platform,
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
 )
+from syrupy.assertion import SnapshotAssertion
 
 from custom_components.wms_webcontrol_pro.const import (
     ATTR_POSITION_SOURCE,
@@ -58,6 +68,7 @@ AWNING_ID = 58717
 ROLLER_SETUP = ("config_prod_roller_shutter.json", "status_prod_roller_shutter.json")
 SLAT_SETUP = ("config_prod_slat_rotate.json", "status_prod_slat_rotate.json")
 AWNING_SETUP = ("config_prod_awning_valance.json", "status_prod_valance.json")
+SLAT_DRIVE_SETUP = ("config_prod_slat_drive.json", "status_prod_slat_drive.json")
 
 
 class FakeClock:
@@ -531,6 +542,50 @@ async def test_tilt_uses_the_rotation_limits_that_were_set(
     assert _parameters(second) == [{"rotation": 80}]
 
 
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("minimum", "maximum", "service", "rotation", "tilt"),
+    [
+        (-75, 75, SERVICE_OPEN_COVER_TILT, 0, 50),
+        (-60, 80, SERVICE_OPEN_COVER_TILT, 0, 57),
+        (10, 75, SERVICE_OPEN_COVER_TILT, 10, 100),
+        (-75, 75, SERVICE_CLOSE_COVER_TILT, 75, 0),
+        (-60, 80, SERVICE_CLOSE_COVER_TILT, 80, 0),
+        (-100, 50, SERVICE_CLOSE_COVER_TILT, -100, 100),
+        (-75, 0, SERVICE_CLOSE_COVER_TILT, -75, 100),
+    ],
+)
+@pytest.mark.usefixtures("clock")
+async def test_open_and_close_tilt_follow_the_tilt_model(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    minimum: int,
+    maximum: int,
+    service: str,
+    rotation: int,
+    tilt: int,
+) -> None:
+    """Open turns the slats closest to 0 degrees, close to the flattest end.
+
+    With two flattest ends the slats close at the maximum rotation, tilt 0.
+    """
+    assert await setup_config_entry(hass, mock_config_entry)
+    tilt_action = mock_config_entry.runtime_data.hub.dests[SLAT_ID].action(
+        ACTION_DESC.SlatRotate
+    )
+    await tilt_action.set_rotation_range(minimum=minimum, maximum=maximum)
+    gateway.commands.clear()
+
+    await _call(hass, service, SLAT)
+
+    (command,) = _drive_commands(gateway)
+    assert _parameters(command) == [{"rotation": rotation}]
+    cover = hass.states.get(SLAT)
+    assert cover is not None
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == tilt
+
+
 @pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
 async def test_awning_and_valance_each_get_their_status_request(
     hass: HomeAssistant,
@@ -629,3 +684,106 @@ async def test_stop_of_a_slat_cover_stops_the_rotation(
     cover = hass.states.get(SLAT)
     assert cover is not None
     assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 63
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [ROLLER_SETUP, AWNING_SETUP, SLAT_DRIVE_SETUP, SLAT_SETUP],
+    ids=["roller", "awning", "slat_drive", "slat_rotate"],
+    indirect=True,
+)
+@pytest.mark.usefixtures("gateway")
+async def test_cover_entities(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Only a cover with a slat rotation shows the tilt model."""
+    with patch("custom_components.wms_webcontrol_pro.PLATFORMS", [Platform.COVER]):
+        assert await setup_config_entry(hass, mock_config_entry)
+
+    await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("start", "rotation", "tilt"),
+    [(0, 0, 50), (100, 0, 50), (50, 75, 0), (30, 75, 0)],
+)
+@pytest.mark.usefixtures("clock")
+async def test_toggle_tilt_opens_closed_slats(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    start: int,
+    rotation: int,
+    tilt: int,
+) -> None:
+    """Both ends count as closed with even limits, toggle opens them to 0 degrees."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _call(
+        hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: start}
+    )
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_TOGGLE_COVER_TILT, SLAT)
+
+    (command,) = _drive_commands(gateway)
+    assert _parameters(command) == [{"rotation": rotation}]
+    cover = hass.states.get(SLAT)
+    assert cover is not None
+    assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == tilt
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_rotation_limits_change_the_tilt_model(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """New limits from the number entities show up in the cover at once."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    for key, value in (("rotation-min", -60), ("rotation-max", 80)):
+        number = entity_registry.async_get_entity_id(
+            NUMBER_DOMAIN, DOMAIN, f"{SLAT_ID}-{key}"
+        )
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: number, ATTR_VALUE: value},
+            blocking=True,
+        )
+
+    cover = hass.states.get(SLAT)
+
+    assert cover is not None
+    assert cover.attributes[CoverEntityCapabilityAttribute.OPEN_TILT_POSITION] == 57
+    assert cover.attributes[CoverEntityCapabilityAttribute.CLOSED_TILT_POSITIONS] == [0]
+    assert cover.attributes[CoverEntityCapabilityAttribute.TILT_START_ANGLE] == 80
+    assert cover.attributes[CoverEntityCapabilityAttribute.TILT_END_ANGLE] == -60
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_cover_without_a_rotation_range_has_no_angles(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Limits of 0 to 0 give no angles, the cover still loads."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    tilt_action = mock_config_entry.runtime_data.hub.dests[SLAT_ID].action(
+        ACTION_DESC.SlatRotate
+    )
+    await tilt_action.set_rotation_range(minimum=0, maximum=0)
+    await _call(hass, SERVICE_OPEN_COVER_TILT, SLAT)
+
+    cover = hass.states.get(SLAT)
+
+    assert cover is not None
+    assert cover.attributes[CoverEntityCapabilityAttribute.OPEN_TILT_POSITION] == 0
+    assert cover.attributes[CoverEntityCapabilityAttribute.CLOSED_TILT_POSITIONS] == [
+        100
+    ]
+    assert CoverEntityCapabilityAttribute.TILT_START_ANGLE not in cover.attributes
+    assert CoverEntityCapabilityAttribute.TILT_END_ANGLE not in cover.attributes

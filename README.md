@@ -51,7 +51,7 @@ a gateway.
 
 ## Requirements
 
-- Home Assistant 2026.10.0 or newer.
+- Home Assistant 2026.12.0 or newer.
 - A WMS WebControl pro reachable from Home Assistant by host name or IP address.
 - The domain is `wms_webcontrol_pro`. It can be installed next to the core
   integration [`wmspro`](https://github.com/home-assistant/core/tree/dev/homeassistant/components/wmspro), but both must never control the same gateway at the same time.
@@ -83,8 +83,7 @@ a component gets is described in [Entities](#entities).
 
 The integration is installed from the Home Assistant Marketplace (formerly HACS). It is
 not part of the default catalog yet, so the repository has to be added as a custom
-repository first. On Home Assistant 2026.10, which has no Marketplace yet, use
-[HACS](https://hacs.xyz).
+repository first.
 
 [![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zomtec&repository=ha_wms_webcontrol_pro&category=integration)
 
@@ -195,8 +194,22 @@ travel times for a smooth position display and for the opening and closing state
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
 Opening or closing such a cover also turns the slats to that end, like the WMS
-WebControl pro does. *Open tilt* turns the slats horizontal (rotation 0), which lets
-the most light through and is shown as tilt 50.
+WebControl pro does. The rotation of the hub is the slat angle in degrees, 0 is
+horizontal.
+
+- *Open tilt* turns the slats horizontal (rotation 0), which lets the most light
+  through and is tilt 50 with the limits -75 and 75. If 0 lies outside the limits, the
+  limit closest to 0 is open.
+- *Close tilt* turns the slats to the end where they lie the flattest, the largest
+  absolute rotation. With equal ends, such as -75 and 75, both count as closed and the
+  slats close at the maximum rotation (tilt 0), like the WMS WebControl pro does. A slat
+  roof with uneven limits, such as -100 and 50, closes at one end only.
+- From Home Assistant 2026.12 on, the cover reports this as the attributes
+  `open_tilt_position`, `closed_tilt_positions`, `tilt_start_angle` (the slat angle at
+  tilt 0) and `tilt_end_angle` (at tilt 100). They follow the rotation limits in use.
+  *Toggle tilt*, scenes and, in later releases, the frontend and voice assistants use
+  them.
+
 *Stop tilt* sends the same stop command as *Stop*: the hub has one stop for the drive
 and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
 request 2 seconds later shows where the slats stopped.
@@ -382,10 +395,16 @@ Marc Hoersken and licensed under the Apache License 2.0, see [LICENSE](LICENSE).
 ## Development
 
 ```bash
-python -m pip install -r requirements_lint.txt -r requirements_test.txt
+python -m pip install uv
+uv pip install -r requirements_lint.txt -r requirements_test.txt --override requirements_test_override.txt
 ruff check . && ruff format --check . && mypy
 python -m pytest
 ```
+
+The tests run on Home Assistant 2026.12, which brings the tilt model. The test
+package `pytest-homeassistant-custom-component` still pins 2026.10, so
+`requirements_test_override.txt` replaces that pin and `tests/ha_compat.py` adapts the
+test package. Both go away with a test package for 2026.12.
 
 The version in `manifest.json` stays `0.0.0`, the release workflow writes the tag of
 the GitHub release into it. The manifest pins the exact version of the library.
