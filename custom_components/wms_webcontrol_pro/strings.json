@@ -102,6 +102,9 @@
       },
       "valance-travel-time-close": {
         "name": "Valance closing time"
+      },
+      "turn-time": {
+        "name": "Slat turn time"
       }
     },
     "sensor": {

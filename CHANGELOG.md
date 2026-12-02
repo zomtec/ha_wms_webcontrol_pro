@@ -2,10 +2,19 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.8.0.
+Requires `pywmswebcontrolpro` 0.9.0.
+
+Added:
+
+- The number entity *Slat turn time* of slat drives with rotation: the time of a full
+  turn of the slats, 1.6 seconds by default, in steps of 0.1 seconds.
 
 Changed:
 
+- The slats turn over time: a drive first turns them to the end of its direction, then
+  drives, then turns them to the tilt that was sent. A tilt alone turns over time too.
+  The status request after a command waits for the whole movement, so it no longer shows
+  the slats halfway through their turn.
 - The library calculates in the values of the gateway only, percent of the drive and
   degrees of the rotation. The integration converts them to the position and tilt of
   Home Assistant. The last state stored by 0.6.0 is not taken over: after the update a

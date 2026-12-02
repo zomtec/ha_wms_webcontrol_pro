@@ -102,6 +102,9 @@
       },
       "valance-travel-time-close": {
         "name": "Volant: Laufzeit beim Schließen"
+      },
+      "turn-time": {
+        "name": "Wendezeit der Lamellen"
       }
     },
     "sensor": {

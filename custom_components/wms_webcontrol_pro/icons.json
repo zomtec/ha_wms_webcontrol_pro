@@ -26,6 +26,9 @@
       },
       "valance-travel-time-close": {
         "default": "mdi:timer-sand"
+      },
+      "turn-time": {
+        "default": "mdi:timer-sand"
       }
     },
     "sensor": {

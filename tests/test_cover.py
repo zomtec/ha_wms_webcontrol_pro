@@ -558,6 +558,7 @@ async def test_slat_cover_tilts_with_open_and_close(
 ) -> None:
     """Opening and closing turn the slats to the end, a position in between does not."""
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     gateway.commands.clear()
 
     await _call(hass, service, SLAT, **data)
@@ -621,6 +622,7 @@ async def test_open_and_close_tilt_follow_the_tilt_model(
     With two flattest ends the slats close at the maximum rotation, tilt 0.
     """
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     tilt_action = mock_config_entry.runtime_data.hub.dests[SLAT_ID].action(
         ACTION_DESC.SlatRotate
     )
@@ -772,6 +774,7 @@ async def test_toggle_tilt_opens_closed_slats(
 ) -> None:
     """Both ends count as closed with even limits, toggle opens them to 0 degrees."""
     assert await setup_config_entry(hass, mock_config_entry)
+    await _slats_turn_at_once(mock_config_entry)
     await _call(
         hass, SERVICE_SET_COVER_TILT_POSITION, SLAT, **{ATTR_TILT_POSITION: start}
     )
@@ -840,10 +843,20 @@ async def test_cover_without_a_rotation_range_has_no_angles(
 
 
 async def _slat_with_travel_times(entry: MockConfigEntry) -> None:
-    """Give the slat cover a travel time of 40 s, 60 % take 24 s."""
+    """Give the slat cover a travel time of 40 s, 60 % take 24 s.
+
+    The slats turn at once, the tests of the turn time set it themselves.
+    """
     action = entry.runtime_data.hub.dests[SLAT_ID].action(ACTION_DESC.SlatDrive)
     for direction in TravelDirection:
         await action.set_travel_time(direction, 40)
+    await _slats_turn_at_once(entry)
+
+
+async def _slats_turn_at_once(entry: MockConfigEntry) -> None:
+    """Set the turn time of the slats to 0."""
+    rotation = entry.runtime_data.hub.dests[SLAT_ID].action(ACTION_DESC.SlatRotate)
+    await rotation.set_turn_time(0)
 
 
 async def _advance(hass: HomeAssistant, clock: FakeClock, seconds: float) -> None:

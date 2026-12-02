@@ -150,7 +150,7 @@ a load) is a device that is connected to it.
 | Platform | Entities |
 | --- | --- |
 | Cover | Awning, valance, roller shutter or blind, slat drive and slat drive with tilt |
-| Number | Travel times, rotation limits and rotation of slat drives |
+| Number | Travel times, slat turn time, rotation limits and rotation of slat drives |
 | Button | Identify, reset of the rotation limits |
 | Light | Switchable lights and dimmers |
 | Switch | Loads |
@@ -234,9 +234,12 @@ and automations that set the position and then the tilt work without a special a
 Each of these cases sends a second command to the gateway, no more. A drive started
 with a wall switch or the WMS app is not known and not taken along.
 
-While a blind drives, its tilt shows where the drive turned the slats: tilt 100 while
-it drives up, tilt 0 while it drives down. The tilt that was sent applies when the drive
-ends, without one the tilt of the direction stays. *Stop* leaves the tilt where it is.
+While a blind drives, its tilt shows where the drive turns the slats. A drive has three
+parts: the slats first turn to the end of the direction (tilt 100 up, tilt 0 down), then
+the blind drives, then the slats turn to the tilt that was sent. Without one the tilt of
+the direction stays. A tilt alone turns over time as well. *Stop* leaves position and
+tilt where they are. The status request after a command comes 2 seconds after the whole
+movement, so it does not catch the slats while they turn.
 
 ### Travel times
 
@@ -244,6 +247,10 @@ Every drive action has two number entities, *Opening time* and *Closing time* (i
 configuration category). They hold the time of a full drive in seconds, 0 means unknown.
 Measure the time of a full drive with a stopwatch and enter it. The values are stored by
 the library.
+
+Slat drives with rotation also have *Slat turn time*, the time in seconds the slats take
+to turn from the minimum to the maximum rotation, in steps of 0.1 seconds. The default
+is 1.6 seconds. A smaller turn takes its share of that time, 0 turns the slats at once.
 
 ### Slat rotation
 

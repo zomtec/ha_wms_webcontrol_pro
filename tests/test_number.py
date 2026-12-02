@@ -129,6 +129,51 @@ async def test_travel_time_survives_a_reload(
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_turn_time_of_the_slats_is_stored_by_the_library(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The turn time starts at 1.6 s, is set in steps of 0.1 s and survives a reload."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-turn-time")
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert float(state.state) == 1.6
+    assert state.attributes["step"] == 0.1
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 2.3},
+        blocking=True,
+    )
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    rotation = mock_config_entry.runtime_data.hub.dests[SLAT_ID].action(
+        ACTION_DESC.SlatRotate
+    )
+    assert rotation.settings.turn_time == 2.3
+    assert float(hass.states.get(entity_id).state) == 2.3
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_cover_without_slats_has_no_turn_time(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Only a cover with a slat rotation gets the turn time."""
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    assert (
+        er.async_get(hass).async_get_entity_id(
+            NUMBER_DOMAIN, "wms_webcontrol_pro", f"{ROLLER_ID}-turn-time"
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
 async def test_slat_range_numbers_default_and_reset(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
 ) -> None:

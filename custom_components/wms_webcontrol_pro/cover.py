@@ -239,11 +239,12 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
 
     @callback
     def _tick(self, _now: datetime) -> None:
-        """Write the calculated position if it changed."""
-        before = self.current_cover_position
+        """Write the calculated position and tilt if they changed."""
+        before = (self.current_cover_position, self.current_cover_tilt_position)
         finished = self._cover.advance()
         self._sync_ticker()
-        if finished or self.current_cover_position != before:
+        after = (self.current_cover_position, self.current_cover_tilt_position)
+        if finished or after != before:
             self.async_write_ha_state()
 
     # --- Commands ---
