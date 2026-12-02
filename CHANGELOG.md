@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Documentation:
+
+- The README no longer says that the integration was only tested with a simulated
+  gateway.
+- A drive of a slat drive has two parts in the README, like in the library since
+  0.10.1: the slats turn to the end of the direction while the blind drives, then to the
+  tilt that was sent.
+- The README says that the device of a component renamed in the gateway takes over the
+  new name, and that learned and set rotation limits are stored alike and both reset by
+  the button.
+
 ## 0.7.0
 
 Requires `pywmswebcontrolpro` 0.10.1 and Home Assistant 2026.12.0 or newer (was
