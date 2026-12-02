@@ -46,9 +46,6 @@ calculation, and the gateway cannot deliver the state reliably enough to do it d
 Both integrations can be installed at the same time, but only one of them should control
 a gateway.
 
-> **Status:** the integration is complete, but it has only been tested with a simulated
-> gateway, not with a real one. Use it with care until this note is removed.
-
 ## Requirements
 
 - Home Assistant 2026.12.0 or newer.
@@ -233,12 +230,13 @@ and automations that set the position and then the tilt work without a special a
 Each of these cases sends a second command to the gateway, no more. A drive started
 with a wall switch or the WMS app is not known and not taken along.
 
-While a blind drives, its tilt shows where the drive turns the slats. A drive has three
-parts: the slats first turn to the end of the direction (tilt 100 up, tilt 0 down), then
-the blind drives, then the slats turn to the tilt that was sent. Without one the tilt of
-the direction stays. A tilt alone turns over time as well. *Stop* leaves position and
-tilt where they are. The status request after a command comes 2 seconds after the whole
-movement, so it does not catch the slats while they turn.
+While a blind drives, its tilt shows where the drive turns the slats. A drive has two
+parts: one motor drives the blind and turns the slats, so the slats turn to the end of
+the direction while the blind drives (tilt 100 up, tilt 0 down), and at the target they
+turn to the tilt that was sent. Without one the tilt of the direction stays. A tilt
+alone turns over time as well. *Stop* leaves position and tilt where they are. The
+status request after a command comes 2 seconds after the whole movement, so it does not
+catch the slats while they turn.
 
 ### Travel times
 
@@ -270,6 +268,8 @@ The library `pywmswebcontrolpro` works around it, the integration only shows the
 - A rotation that is measured beyond the limits widens them.
 - A limit that is set in a number entity is stored and used at once. The button returns
   to -75 and 75.
+- A limit that was widened by a measurement is stored like a limit that was set, the
+  two cannot be told apart. The button removes both.
 - The rotation that is sent is a whole number within the limits.
 
 The workaround ends by itself when a firmware reports other limits, and will then be
@@ -376,8 +376,10 @@ actions:
 - The configuration of the gateway is read again every 30 minutes. New components then
   get their entities. A component or scene that the gateway no longer reports loses its
   entities at once and its device when the next reading confirms it, so one incomplete
-  answer deletes nothing. Names and functions of a component that is already known are
-  not updated, reload the integration for that.
+  answer deletes nothing. A component that is renamed in the gateway keeps its
+  entities and entity ids, its device takes over the new name unless the device was
+  renamed in Home Assistant. Changed functions of a known component and renamed scenes
+  and rooms are not taken over, reload the integration for that.
 - The gateway offers its API only over HTTP without authentication. Run it in a
   trusted network.
 - After a scene the state of the components is unknown for up to two minutes, and up
