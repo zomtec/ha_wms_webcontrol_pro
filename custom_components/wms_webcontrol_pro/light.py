@@ -1,5 +1,6 @@
 """Lights of the WMS WebControl pro integration."""
 
+from collections.abc import Awaitable
 from typing import Any, override
 
 from homeassistant.components.light import LightEntity
@@ -10,11 +11,10 @@ from homeassistant.util.color import brightness_to_value, value_to_brightness
 
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
-    WMS_WebControl_pro_API_responseType,
 )
 from pywmswebcontrolpro.destination import Destination
 
-from .const import BRIGHTNESS_SCALE, SETTLE_SWITCH
+from .const import BRIGHTNESS_SCALE
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
 
@@ -53,36 +53,29 @@ class WebControlProLight(WebControlProEntity, LightEntity):
         """Initialize the light."""
         super().__init__(coordinator, dest)
         self._attr_supported_color_modes = {self._attr_color_mode}
+        self._light = dest.light()
 
     @property
     @override
     def is_on(self) -> bool | None:
         """Return true if light is on."""
-        state = self._dest.action(ACTION_DESC.LightSwitch)["onOffState"]
-        return None if state is None else bool(state)
+        return self._light.is_on
 
-    async def _async_switch(self, state: bool) -> None:
-        """Switch the light, show the result and check it a moment later."""
-        action = self._dest.action(ACTION_DESC.LightSwitch)
-        await self._async_command(
-            action(
-                onOffState=state,
-                responseType=WMS_WebControl_pro_API_responseType.Detailed,
-            )
-        )
-        action["onOffState"] = state
-        self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_SWITCH)
+    async def _async_run(self, command: Awaitable[float]) -> None:
+        """Send a command, show the result and check it a moment later."""
+        delay = await self._async_command(command)
+        self.coordinator.async_schedule_refresh(self._dest.id, delay)
         self.async_write_ha_state()
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on."""
-        await self._async_switch(True)
+        await self._async_run(self._light.turn_on())
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off."""
-        await self._async_switch(False)
+        await self._async_run(self._light.turn_off())
 
 
 class WebControlProDimmer(WebControlProLight):
@@ -94,8 +87,7 @@ class WebControlProDimmer(WebControlProLight):
     @override
     def brightness(self) -> int | None:
         """Return the brightness of this light between 1..255."""
-        percentage = self._dest.action(ACTION_DESC.LightDimming)["percentage"]
-        if percentage is None:
+        if (percentage := self._light.brightness) is None:
             return None
         return value_to_brightness(BRIGHTNESS_SCALE, percentage)
 
@@ -106,15 +98,5 @@ class WebControlProDimmer(WebControlProLight):
             await super().async_turn_on(**kwargs)
             return
 
-        action = self._dest.action(ACTION_DESC.LightDimming)
         percentage = brightness_to_value(BRIGHTNESS_SCALE, kwargs[ATTR_BRIGHTNESS])
-        await self._async_command(
-            action(
-                percentage=percentage,
-                responseType=WMS_WebControl_pro_API_responseType.Detailed,
-            )
-        )
-        action["percentage"] = percentage
-        self._dest.action(ACTION_DESC.LightSwitch)["onOffState"] = True
-        self.coordinator.async_schedule_refresh(self._dest.id, SETTLE_SWITCH)
-        self.async_write_ha_state()
+        await self._async_run(self._light.set_brightness(percentage))

@@ -12,6 +12,13 @@ Changed:
   assumed, not tested on a hub. A cover that the stop of the other one ends shows it
   at the next position update instead of after the next status request.
 
+Fixed:
+
+- A light, dimmer or switch shows the state it was switched to also when no status of
+  it came through before, for example after a radio busy answer. Until now it stayed
+  unknown until the next status. Lights and switches use the commands of the library
+  for them (`Destination.light()`, `Destination.load()`, `pywmswebcontrolpro` 0.11.0).
+
 Documentation:
 
 - The README no longer says that the integration was only tested with a simulated
