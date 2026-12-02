@@ -2,7 +2,7 @@
 
 ## 0.6.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.6.0. The new attributes need Home Assistant 2026.12.
+Requires `pywmswebcontrolpro` 0.6.0 and Home Assistant 2026.12.0 or newer (was 2026.10.0).
 
 Breaking changes:
 

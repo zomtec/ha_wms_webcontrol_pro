@@ -51,7 +51,7 @@ a gateway.
 
 ## Requirements
 
-- Home Assistant 2026.10.0 or newer.
+- Home Assistant 2026.12.0 or newer.
 - A WMS WebControl pro reachable from Home Assistant by host name or IP address.
 - The domain is `wms_webcontrol_pro`. It can be installed next to the core
   integration [`wmspro`](https://github.com/home-assistant/core/tree/dev/homeassistant/components/wmspro), but both must never control the same gateway at the same time.
@@ -402,7 +402,7 @@ ruff check . && ruff format --check . && mypy
 python -m pytest
 ```
 
-The tests run on the Home Assistant 2026.12 beta, which brings the tilt model. The test
+The tests run on Home Assistant 2026.12, which brings the tilt model. The test
 package `pytest-homeassistant-custom-component` still pins 2026.10, so
 `requirements_test_override.txt` replaces that pin and `tests/ha_compat.py` adapts the
 test package. Both go away with a test package for 2026.12.
