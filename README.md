@@ -221,12 +221,12 @@ drives would stop the blind. The integration therefore sends the tilt together w
 running drive, so the blind drives on and turns its slats at the end. This makes scenes
 and automations that set the position and then the tilt work without a special action.
 
-- A tilt during a drive is sent with the drive to its target. A drive counts as running
-  while the calculated drive runs, up to 2 seconds after its calculated end and, without
-  travel times, up to 0.5 seconds after the gateway accepted it.
-- A drive within 2 seconds after a tilt sends the tilt again. This also applies to
-  *Open* and *Close*, which otherwise turn the slats to the end like the WMS WebControl
-  pro does.
+- A command counts as running while the calculated drive or turn of the slats runs and
+  up to 0.5 seconds after it. Without travel or turn times it counts as running up to
+  0.5 seconds after the gateway accepted it.
+- A tilt during a drive is sent with the drive to its target.
+- A drive while a tilt runs sends the tilt again. This also applies to *Open* and
+  *Close*, which otherwise turn the slats to the end like the WMS WebControl pro does.
 - A new position during a drive with a tilt keeps that tilt.
 - After *Stop* nothing is repeated.
 
@@ -440,6 +440,10 @@ The tests run on Home Assistant 2026.12, which brings the tilt model. The test
 package `pytest-homeassistant-custom-component` still pins 2026.10, so
 `requirements_test_override.txt` replaces that pin and `tests/ha_compat.py` adapts the
 test package. Both go away with a test package for 2026.12.
+
+Between two releases of the library, `requirements_test_override.txt` also installs the
+library from its `master` branch, so changes in both repositories are tested together.
+`manifest.json` keeps the released version until the next release of the library.
 
 The version in `manifest.json` stays `0.0.0`, the release workflow writes the tag of
 the GitHub release into it. The manifest pins the exact version of the library.

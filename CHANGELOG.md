@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 (unreleased)
+
+Changed:
+
+- A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
+  runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
+  (`pywmswebcontrolpro` 0.11.0).
+
 ## 0.7.0
 
 Requires `pywmswebcontrolpro` 0.10.1 and Home Assistant 2026.12.0 or newer (was
