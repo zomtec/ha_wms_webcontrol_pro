@@ -2,8 +2,9 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.9.1, which logs its requests, the statuses and the
-movement model at debug level.
+Requires `pywmswebcontrolpro` 0.9.2, which logs its requests when they are sent to
+the hub, the answers with their time, the statuses and the movement model at debug
+level.
 
 Added:
 
