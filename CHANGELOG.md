@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Fixed:
+
+- A light, dimmer or switch shows the state it was switched to also when no status of
+  it came through before, for example after a radio busy answer. Until now it stayed
+  unknown until the next status. Lights and switches use the commands of the library
+  for them (`Destination.light()`, `Destination.load()`), which needs
+  `pywmswebcontrolpro` 0.11.0.
+
 ## 0.7.0
 
 Requires `pywmswebcontrolpro` 0.10.1 and Home Assistant 2026.12.0 or newer (was
