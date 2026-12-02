@@ -2,9 +2,10 @@
 
 ## 0.7.0 (unreleased)
 
-Requires `pywmswebcontrolpro` 0.9.2, which logs its requests when they are sent to
-the hub, the answers with their time, the statuses and the movement model at debug
-level.
+Requires `pywmswebcontrolpro` 0.10.0, which waits 2 seconds after a command before a
+status request, sends a stop only once and keeps a turn time of the slats for each
+direction. It logs its requests, the answers with their time, the statuses and the
+movement model at debug level.
 
 Added:
 
