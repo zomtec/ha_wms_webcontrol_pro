@@ -4,13 +4,16 @@
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 0.11.0rc3, the pre-release of 0.11.0. The integration
+- Requires `pywmswebcontrolpro` 0.11.0rc4, the pre-release of 0.11.0. The integration
   uses its new API: the travel direction from `pywmswebcontrolpro.settings`, the values
   of an action through `Action.values` and the movement model of a cover through
   `Cover.model` and `Destination.covers`.
 - After a series of commands to one cover, the status requests that wait for each other
   are sent once instead of once for each command, with less radio traffic
   (`pywmswebcontrolpro` 0.11.0rc2).
+- A status request that still waits for its turn when a command to the same
+  destination is sent is not sent any more, its answer would come while the cover moves
+  (`pywmswebcontrolpro` 0.11.0rc4). The command requests the status itself afterwards.
 - After a drive without a tilt a slat cover shows the tilt it had before the drive,
   like the motor turns the slats back, instead of the tilt of the direction
   (`pywmswebcontrolpro` 0.11.0rc3).
@@ -59,6 +62,7 @@ Documentation:
 - A drive of a slat drive has two parts in the README, like in the library since
   0.10.1: the slats turn to the end of the direction while the blind drives, then to the
   tilt that was sent.
+- The README says that the slats turn back to the tilt before a drive without a tilt.
 - The README says that the device of a component renamed in the gateway takes over the
   new name, and that learned and set rotation limits are stored alike and both reset by
   the button.
