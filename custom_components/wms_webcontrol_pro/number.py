@@ -260,9 +260,7 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
         cover = self._dest.cover(ACTION_DESC.SlatDrive)
         delay = await self._async_command(cover.set_rotation(value))
         self.coordinator.async_update_listeners()
-        self.coordinator.async_schedule_refresh(
-            self._dest.id, delay, str(cover.drive.id)
-        )
+        self.coordinator.async_schedule_cover_refresh(self._dest.id, cover, delay)
 
 
 class WebControlProSlatRotationRaw(WebControlProSlatRotation):

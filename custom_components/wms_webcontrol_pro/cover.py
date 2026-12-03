@@ -109,8 +109,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         super().__init__(coordinator, dest, self._unique_key)
         self._cover = dest.cover(self._drive_action_desc)
         self._action = self._cover.drive
-        # Each drive of a destination asks for the status on its own.
-        self._refresh_key = str(self._action.id)
         self._model: CoverModel = self._cover.model
         self._unsub_tick: CALLBACK_TYPE | None = None
         if not self._cover.can_stop:
@@ -202,7 +200,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @callback
     def _schedule_refresh(self, delay: float) -> None:
         """Ask for the status of the destination once after a delay."""
-        self.coordinator.async_schedule_refresh(self._dest.id, delay, self._refresh_key)
+        self.coordinator.async_schedule_cover_refresh(self._dest.id, self._cover, delay)
 
     async def _async_run(self, command: Awaitable[float]) -> None:
         """Send a command through the library and follow the calculated drive.

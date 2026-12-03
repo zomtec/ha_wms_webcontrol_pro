@@ -1220,3 +1220,41 @@ async def test_raw_rotation_during_a_drive_is_sent_with_the_drive(
     cover = hass.states.get(SLAT)
     assert cover.attributes[ATTR_CURRENT_POSITION] == 60
     assert cover.attributes[ATTR_CURRENT_TILT_POSITION] == 100
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_rotation_number_and_cover_share_their_status_request(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+) -> None:
+    """A drive right after a rotation replaces the request of the rotation."""
+    mock_config_entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        NUMBER_DOMAIN, DOMAIN, f"{SLAT_ID}-rotation-raw", config_entry=mock_config_entry
+    )
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _slat_with_travel_times(mock_config_entry)
+    raw = er.async_get(hass).async_get_entity_id(
+        NUMBER_DOMAIN, DOMAIN, f"{SLAT_ID}-rotation-raw"
+    )
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: raw, ATTR_VALUE: 20},
+        blocking=True,
+    )
+    await _call(hass, SERVICE_SET_COVER_POSITION, SLAT, **{ATTR_POSITION: 60})
+    gateway.commands.clear()
+    now = dt_util.utcnow()
+
+    async_fire_time_changed(hass, now + timedelta(seconds=20))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    requests_during_the_drive = len(gateway.commands_named("getStatus"))
+    async_fire_time_changed(hass, now + timedelta(seconds=30))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert requests_during_the_drive == 0
+    assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
+        [SLAT_ID]
+    ]

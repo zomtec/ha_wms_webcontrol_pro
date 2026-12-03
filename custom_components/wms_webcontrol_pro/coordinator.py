@@ -11,6 +11,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.exceptions import (
     WebControlProConnectionError,
     WebControlProError,
@@ -278,6 +279,17 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
             )
 
         self._pending[(dest_id, key)] = async_call_later(self.hass, delay, _fire)
+
+    @callback
+    def async_schedule_cover_refresh(
+        self, dest_id: int, cover: Cover, delay: float
+    ) -> None:
+        """Request the status after a command to a cover.
+
+        Each drive of a destination gets its own request, the cover entity and
+        the rotation number of the same drive share it.
+        """
+        self.async_schedule_refresh(dest_id, delay, str(cover.drive.id))
 
     @callback
     def async_schedule_refresh_all(self, delay: float, key: str) -> None:
