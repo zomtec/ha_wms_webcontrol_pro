@@ -1,2 +1,2 @@
 pytest-homeassistant-custom-component==0.13.375
-pywmswebcontrolpro==0.11.0rc1
+pywmswebcontrolpro==0.11.0rc2
