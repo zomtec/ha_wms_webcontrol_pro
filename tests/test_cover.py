@@ -627,13 +627,13 @@ async def test_position_and_tilt_service_sends_both_in_one_request(
             0,
             0,
         ),
-        # The slats keep the tilt of the direction, upwards here.
+        # The slats turn back to the tilt before the drive.
         (
             SERVICE_SET_COVER_POSITION,
             {ATTR_POSITION: 30},
             [{"percentage": 70}],
             30,
-            100,
+            50,
         ),
     ],
 )
