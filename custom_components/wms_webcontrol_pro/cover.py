@@ -55,6 +55,8 @@ TILT_FEATURES = (
     | CoverEntityFeature.SET_TILT_POSITION
     | CoverEntityFeature.STOP_TILT
 )
+# Both stops send the stop command of the destination.
+STOP_FEATURES = CoverEntityFeature.STOP | CoverEntityFeature.STOP_TILT
 
 
 async def async_setup_entry(
@@ -111,6 +113,8 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         self._refresh_key = str(self._action.id)
         self._model: CoverModel = self._cover.model
         self._unsub_tick: CALLBACK_TYPE | None = None
+        if not self._cover.can_stop:
+            self._attr_supported_features &= ~STOP_FEATURES
 
     # --- Lifecycle ---
 

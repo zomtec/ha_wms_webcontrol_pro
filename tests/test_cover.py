@@ -23,13 +23,14 @@ from homeassistant.components.cover import (
     SERVICE_STOP_COVER_TILT,
     SERVICE_TOGGLE_COVER_TILT,
     CoverEntityCapabilityAttribute,
+    CoverEntityFeature,
 )
 from homeassistant.components.number import (
     ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
     SERVICE_SET_VALUE,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES, Platform
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -375,6 +376,55 @@ async def test_stop_sends_the_stop_command_and_freezes_the_drive(
     (command,) = _drive_commands(gateway)
     assert command["actions"][0]["destinationId"] == ROLLER_ID
     assert not dest.cover(ACTION_DESC.RollerShutterBlindDrive).model.is_travelling
+
+
+@pytest.mark.parametrize(
+    ("gateway", "entity_id", "dest_id", "features"),
+    [
+        (
+            ROLLER_SETUP,
+            ROLLER,
+            ROLLER_ID,
+            CoverEntityFeature.OPEN
+            | CoverEntityFeature.CLOSE
+            | CoverEntityFeature.SET_POSITION,
+        ),
+        (
+            SLAT_SETUP,
+            SLAT,
+            SLAT_ID,
+            CoverEntityFeature.OPEN
+            | CoverEntityFeature.CLOSE
+            | CoverEntityFeature.SET_POSITION
+            | CoverEntityFeature.OPEN_TILT
+            | CoverEntityFeature.CLOSE_TILT
+            | CoverEntityFeature.SET_TILT_POSITION,
+        ),
+    ],
+    indirect=["gateway"],
+)
+async def test_cover_without_a_stop_command_offers_no_stop(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    entity_id: str,
+    dest_id: int,
+    features: CoverEntityFeature,
+) -> None:
+    """The stop features need the stop command of the destination."""
+    for dest in gateway.config["destinations"]:
+        dest["actions"] = [
+            action
+            for action in dest["actions"]
+            if dest["id"] != dest_id
+            or action["actionType"] != WMS_WebControl_pro_API_actionType.Stop
+        ]
+
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    cover = hass.states.get(entity_id)
+    assert cover is not None
+    assert cover.attributes[ATTR_SUPPORTED_FEATURES] == features
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
