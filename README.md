@@ -237,10 +237,11 @@ with a wall switch or the WMS app is not known and not taken along.
 While a blind drives, its tilt shows where the drive turns the slats. A drive has two
 parts: one motor drives the blind and turns the slats, so the slats turn to the end of
 the direction while the blind drives (tilt 100 up, tilt 0 down), and at the target they
-turn to the tilt that was sent. Without one the tilt of the direction stays. A tilt
-alone turns over time as well. *Stop* leaves position and tilt where they are. The
-status request after a command comes 2 seconds after the whole movement, so it does not
-catch the slats while they turn.
+turn to the tilt that was sent. Without one the motor turns them back to the tilt they
+had before the drive, also when the drive was changed while it ran. A tilt alone turns
+over time as well. *Stop* leaves position and tilt where they are. The status request
+after a command comes 2 seconds after the whole movement, so it does not catch the slats
+while they turn.
 
 ### Travel times
 

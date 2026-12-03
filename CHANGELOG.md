@@ -59,6 +59,7 @@ Documentation:
 - A drive of a slat drive has two parts in the README, like in the library since
   0.10.1: the slats turn to the end of the direction while the blind drives, then to the
   tilt that was sent.
+- The README says that the slats turn back to the tilt before a drive without a tilt.
 - The README says that the device of a component renamed in the gateway takes over the
   new name, and that learned and set rotation limits are stored alike and both reset by
   the button.
