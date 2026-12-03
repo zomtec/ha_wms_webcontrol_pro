@@ -49,14 +49,13 @@ from syrupy.assertion import SnapshotAssertion
 from custom_components.wms_webcontrol_pro.const import (
     ATTR_POSITION_SOURCE,
     DOMAIN,
-    FOLLOW_UP_POLL_DELAY,
     SERVICE_SET_COVER_POSITION_AND_TILT,
 )
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
     WMS_WebControl_pro_API_actionType,
 )
-from pywmswebcontrolpro.destination import Destination
+from pywmswebcontrolpro.destination import FOLLOW_UP_DELAY, Destination
 from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import COMMAND_URL, FakeGateway
@@ -447,7 +446,7 @@ async def test_deviating_measurement_is_checked_again_a_limited_number_of_times(
     await coordinator.async_refresh_destination(ROLLER_ID)
     for step in range(1, 6):
         async_fire_time_changed(
-            hass, dt_util.utcnow() + timedelta(seconds=FOLLOW_UP_POLL_DELAY * step + 1)
+            hass, dt_util.utcnow() + timedelta(seconds=FOLLOW_UP_DELAY * step + 1)
         )
         await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -458,6 +457,48 @@ async def test_deviating_measurement_is_checked_again_a_limited_number_of_times(
         if c["destinations"] == [ROLLER_ID]
     ]
     assert len(asked) == 4
+
+
+def _roller_status(percentage: int) -> dict[str, Any]:
+    """Return a status answer of the roller shutter."""
+    return {
+        "details": [
+            {
+                "destinationId": ROLLER_ID,
+                "data": {
+                    "productData": [
+                        {"actionId": 0, "value": {"percentage": percentage}}
+                    ]
+                },
+            }
+        ]
+    }
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+@pytest.mark.usefixtures("clock")
+async def test_command_replaces_the_pending_follow_up(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """After a command only its own request checks the cover."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.coordinator
+    gateway.queue_status(ROLLER_ID, _roller_status(80))
+    gateway.commands.clear()
+    start = dt_util.utcnow()
+    await coordinator.async_refresh_destination(ROLLER_ID)
+
+    await _call(hass, SERVICE_STOP_COVER, ROLLER)
+    for seconds in (3, FOLLOW_UP_DELAY + 1):
+        async_fire_time_changed(hass, start + timedelta(seconds=seconds))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    asked = [
+        c
+        for c in gateway.commands_named("getStatus")
+        if c["destinations"] == [ROLLER_ID]
+    ]
+    assert len(asked) == 2
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)

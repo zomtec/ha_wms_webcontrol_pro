@@ -23,9 +23,6 @@ STATUS_REQUEST_SPACING = 10.0
 
 SERVICE_SET_COVER_POSITION_AND_TILT = "set_cover_position_and_tilt"
 
-# A deviating measurement is checked again, up to this many times.
-FOLLOW_UP_POLL_DELAY = 30.0
-MAX_FOLLOW_UP_POLLS = 3
 # How often the calculated position of a running drive is written.
 TRAVEL_UPDATE_INTERVAL = timedelta(seconds=1)
 ATTR_POSITION_SOURCE = "position_source"

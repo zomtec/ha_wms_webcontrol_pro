@@ -18,6 +18,12 @@ Changed:
 
 Fixed:
 
+- The library takes every status over into the movement model and decides when a
+  deviating cover is asked again (`Destination.refresh()`, `RefreshOutcome.follow_up`,
+  `pywmswebcontrolpro` 0.11.0); the coordinator only plans that request. A disabled
+  cover entity no longer leaves the stored position behind, the awning and the valance
+  of one destination are asked again with one request instead of one each, and a
+  command replaces a pending repeated request.
 - A light, dimmer or switch shows the state it was switched to also when no status of
   it came through before, for example after a radio busy answer. Until now it stayed
   unknown until the next status. Lights and switches use the commands of the library

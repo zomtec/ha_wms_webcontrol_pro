@@ -316,7 +316,10 @@ the integration asks the affected destination once for its status: after the cal
 drive time for covers, after a few seconds for lights, switches and the rotation. If a
 cover reports a position that differs from the calculated one, it is asked again up to
 three times in a 30 seconds interval. The awning and the valance of one destination
-each get their own request.
+each get their own request after a command; a deviation of either is asked again with
+one request for both. A new command replaces a pending repeated request. The library
+takes the status over itself, so the position stays current also while a cover entity
+is disabled.
 
 The gateway does not tell which components a scene moves or for how long. Two minutes
 after a scene every destination is asked once.
