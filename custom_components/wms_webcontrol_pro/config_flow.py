@@ -22,7 +22,7 @@ from pywmswebcontrolpro.exceptions import WebControlProError
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
 from .const import DOMAIN, SUGGESTED_HOST
-from .coordinator import room_identifier
+from .devices import hub_identifiers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -162,17 +162,9 @@ class WebControlProConfigFlow(ConfigFlow, domain=DOMAIN):
             if domain == DOMAIN and identifier != entry.entry_id
         }
 
-    @staticmethod
-    def _hub_identifiers(hub: WebControlPro) -> set[str]:
-        """Return the identifiers of the destinations and rooms of a hub."""
-        return {
-            *(str(dest_id) for dest_id in hub.dests),
-            *(room_identifier(room_id) for room_id in hub.rooms),
-        }
-
     def _is_configured_hub(self, hub: WebControlPro) -> bool:
         """Return True if an entry already has a destination or room of the hub."""
-        identifiers = self._hub_identifiers(hub)
+        identifiers = hub_identifiers(hub)
         return any(
             not identifiers.isdisjoint(self._entry_identifiers(entry))
             for entry in self.hass.config_entries.async_entries(DOMAIN)
@@ -181,4 +173,4 @@ class WebControlProConfigFlow(ConfigFlow, domain=DOMAIN):
     def _is_other_hub(self, entry: ConfigEntry, hub: WebControlPro) -> bool:
         """Return True if the hub has nothing in common with the entry."""
         known = self._entry_identifiers(entry)
-        return bool(known) and known.isdisjoint(self._hub_identifiers(hub))
+        return bool(known) and known.isdisjoint(hub_identifiers(hub))

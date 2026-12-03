@@ -8,10 +8,10 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.exceptions import (
     WebControlProConnectionError,
     WebControlProError,
@@ -27,6 +27,7 @@ from .const import (
     RETRY_AFTER_FAILURE,
     STARTUP_POLL_INTERVAL,
 )
+from .devices import HubDevices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,11 +47,6 @@ class WebControlProData:
 
     hub: WebControlPro
     coordinator: WebControlProCoordinator
-
-
-def room_identifier(room_id: int) -> str:
-    """Return the device identifier of a room, it cannot match a destination."""
-    return f"room-{room_id}"
 
 
 class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]]):
@@ -82,7 +78,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self._pending: dict[tuple[int, str], CALLBACK_TYPE] = {}
         # Monotonic time of the last request for each target, also a failed one.
         self._attempts: dict[PollTarget, float] = {}
-        self._absent_devices: set[str] = set()
+        self.devices = HubDevices(hass, entry, hub)
         self._configuration_warned = False
 
     def _update_failed(self) -> UpdateFailed:
@@ -123,7 +119,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         for dest_id in changes.removed:
             self.async_cancel_refresh(dest_id)
             self._attempts.pop(dest_id, None)
-        self._async_rename_devices(changes.renamed)
+        self.devices.async_rename(changes.renamed)
         self._async_configuration_read()
 
     async def _async_hub_answers(self) -> bool:
@@ -147,60 +143,10 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         )
 
     @callback
-    def _async_rename_devices(self, dest_ids: frozenset[int]) -> None:
-        """Take over the names of destinations that were renamed on the hub.
-
-        Only the default name of the device changes. A name given in Home
-        Assistant and the entity ids stay as they are.
-        """
-        registry = dr.async_get(self.hass)
-        for dest_id in dest_ids:
-            device = registry.async_get_device_by_identifier(
-                (DOMAIN, str(dest_id)), self.config_entry.entry_id
-            )
-            if device is not None:
-                registry.async_update_device(
-                    device.id, name=self.hub.dests[dest_id].name
-                )
-
-    @callback
     def _async_configuration_read(self) -> None:
         """Count the read and drop the devices that are gone."""
         self.configuration_reads += 1
-        self._async_remove_stale_devices()
-
-    def async_valid_identifiers(self) -> set[str]:
-        """Return the device identifiers that belong to the hub."""
-        return {
-            self.config_entry.entry_id,
-            *(str(dest_id) for dest_id in self.hub.dests),
-            *(room_identifier(room_id) for room_id in self.hub.rooms),
-        }
-
-    @callback
-    def _async_remove_stale_devices(self) -> None:
-        """Remove the devices of destinations and rooms that the hub dropped.
-
-        A device is only removed when two readings of the configuration in a
-        row did not contain it. One incomplete answer of the hub would
-        otherwise delete devices together with the settings of their entities.
-        """
-        valid = self.async_valid_identifiers()
-        registry = dr.async_get(self.hass)
-        absent: set[str] = set()
-        for device in dr.async_entries_for_config_entry(
-            registry, self.config_entry.entry_id
-        ):
-            identifiers = {i for domain, i in device.identifiers if domain == DOMAIN}
-            if not identifiers or not identifiers.isdisjoint(valid):
-                continue
-            if device.id in self._absent_devices:
-                registry.async_update_device(
-                    device.id, remove_config_entry_id=self.config_entry.entry_id
-                )
-            else:
-                absent.add(device.id)
-        self._absent_devices = absent
+        self.devices.async_remove_stale()
 
     def _is_travelling(self, dest_id: int) -> bool:
         """Return True while the library calculates a drive of a destination."""
@@ -213,20 +159,13 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         """Return True if a request of the destination is scheduled."""
         return any(pending_id == dest_id for pending_id, _ in self._pending)
 
-    def _is_enabled(self, dest_id: int) -> bool:
-        """Return False if the device of the destination is disabled.
+    def _polled_destinations(self) -> list[int]:
+        """Return the destinations that are asked for their status.
 
         Nobody sees the status of a disabled device, asking for it would only
         add radio traffic.
         """
-        device = dr.async_get(self.hass).async_get_device_by_identifier(
-            (DOMAIN, str(dest_id)), self.config_entry.entry_id
-        )
-        return device is None or not device.disabled
-
-    def _polled_destinations(self) -> list[int]:
-        """Return the destinations that are asked for their status."""
-        return [dest_id for dest_id in self.hub.dests if self._is_enabled(dest_id)]
+        return [d for d in self.hub.dests if self.devices.is_enabled(d)]
 
     def _is_due(self, dest_id: int) -> bool:
         """Return True if the regular request may ask the destination now."""
@@ -340,6 +279,17 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
             )
 
         self._pending[(dest_id, key)] = async_call_later(self.hass, delay, _fire)
+
+    @callback
+    def async_schedule_cover_refresh(
+        self, dest_id: int, cover: Cover, delay: float
+    ) -> None:
+        """Request the status after a command to a cover.
+
+        Each drive of a destination gets its own request, the cover entity and
+        the rotation number of the same drive share it.
+        """
+        self.async_schedule_refresh(dest_id, delay, str(cover.drive.id))
 
     @callback
     def async_schedule_refresh_all(self, delay: float, key: str) -> None:

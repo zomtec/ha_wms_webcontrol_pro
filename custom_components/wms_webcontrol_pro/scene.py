@@ -15,11 +15,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pywmswebcontrolpro.scene import Scene as WMS_Scene
 
 from .const import ATTRIBUTION, DOMAIN, MANUFACTURER
-from .coordinator import (
-    WebControlProConfigEntry,
-    WebControlProCoordinator,
-    room_identifier,
-)
+from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
+from .devices import room_identifier
 from .entity import async_send_command
 
 # Key of the status requests after a scene, they do not replace those of a drive.

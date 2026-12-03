@@ -18,6 +18,11 @@ Changed:
 - The identify button and the scenes use the commands of the library
   (`Destination.identify()`, `Scene.execute()`). The delays until the status is asked
   after a rotation or a scene come from the library, unchanged at 5 and 120 seconds.
+- The device registry upkeep (renamed and removed destinations and rooms) moved from
+  the coordinator into its own module `devices.py`, without a change in behavior.
+- The coordinator decides the key of the status request after a cover command. The
+  cover and the rotation number of the same drive no longer build it each on their
+  own, so a request of one of them keeps replacing the pending request of the other.
 
 Fixed:
 
