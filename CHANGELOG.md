@@ -11,6 +11,9 @@ Changed:
 - A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
+- The identify button and the scenes use the commands of the library
+  (`Destination.identify()`, `Scene.execute()`). The delays until the status is asked
+  after a rotation or a scene come from the library, unchanged at 5 and 120 seconds.
 
 Fixed:
 
@@ -18,6 +21,10 @@ Fixed:
   it came through before, for example after a radio busy answer. Until now it stayed
   unknown until the next status. Lights and switches use the commands of the library
   for them (`Destination.light()`, `Destination.load()`, `pywmswebcontrolpro` 0.11.0).
+- The rotation of slats without a slat drive is sent in whole degrees and shows the
+  sent rotation at once. Until now a value with decimals went to the hub as it was, and
+  the entity showed the old rotation until the next status. It uses the commands of the
+  library (`Destination.slat_rotation()`, `pywmswebcontrolpro` 0.11.0).
 
 Documentation:
 
