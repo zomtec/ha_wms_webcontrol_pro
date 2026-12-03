@@ -49,13 +49,13 @@ from syrupy.assertion import SnapshotAssertion
 from custom_components.wms_webcontrol_pro.const import (
     ATTR_POSITION_SOURCE,
     DOMAIN,
-    FOLLOW_UP_POLL_DELAY,
     SERVICE_SET_COVER_POSITION_AND_TILT,
 )
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
     WMS_WebControl_pro_API_actionType,
 )
+from pywmswebcontrolpro.destination import FOLLOW_UP_DELAY, Destination
 from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import COMMAND_URL, FakeGateway
@@ -446,7 +446,7 @@ async def test_deviating_measurement_is_checked_again_a_limited_number_of_times(
     await coordinator.async_refresh_destination(ROLLER_ID)
     for step in range(1, 6):
         async_fire_time_changed(
-            hass, dt_util.utcnow() + timedelta(seconds=FOLLOW_UP_POLL_DELAY * step + 1)
+            hass, dt_util.utcnow() + timedelta(seconds=FOLLOW_UP_DELAY * step + 1)
         )
         await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -457,6 +457,48 @@ async def test_deviating_measurement_is_checked_again_a_limited_number_of_times(
         if c["destinations"] == [ROLLER_ID]
     ]
     assert len(asked) == 4
+
+
+def _roller_status(percentage: int) -> dict[str, Any]:
+    """Return a status answer of the roller shutter."""
+    return {
+        "details": [
+            {
+                "destinationId": ROLLER_ID,
+                "data": {
+                    "productData": [
+                        {"actionId": 0, "value": {"percentage": percentage}}
+                    ]
+                },
+            }
+        ]
+    }
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+@pytest.mark.usefixtures("clock")
+async def test_command_replaces_the_pending_follow_up(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """After a command only its own request checks the cover."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.coordinator
+    gateway.queue_status(ROLLER_ID, _roller_status(80))
+    gateway.commands.clear()
+    start = dt_util.utcnow()
+    await coordinator.async_refresh_destination(ROLLER_ID)
+
+    await _call(hass, SERVICE_STOP_COVER, ROLLER)
+    for seconds in (3, FOLLOW_UP_DELAY + 1):
+        async_fire_time_changed(hass, start + timedelta(seconds=seconds))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    asked = [
+        c
+        for c in gateway.commands_named("getStatus")
+        if c["destinations"] == [ROLLER_ID]
+    ]
+    assert len(asked) == 2
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
@@ -671,6 +713,74 @@ async def test_awning_and_valance_each_get_their_status_request(
     cover = hass.states.get(AWNING)
     assert cover.state == "closed"
     assert cover.attributes[ATTR_POSITION_SOURCE] == "measured"
+
+
+async def _awning_with_travel_times(entry: MockConfigEntry) -> Destination:
+    """Give the awning a travel time of 60 s and the valance one of 10 s."""
+    dest = entry.runtime_data.hub.dests[AWNING_ID]
+    for description, seconds in (
+        (ACTION_DESC.AwningDrive, 60),
+        (ACTION_DESC.ValanceDrive, 10),
+    ):
+        for direction in TravelDirection:
+            await dest.action(description).set_travel_time(direction, seconds)
+    return dest
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+@pytest.mark.usefixtures("clock")
+async def test_valance_command_sends_the_running_awning_drive_again(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """The library assumes that the hub runs only the last command of a destination."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    dest = await _awning_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_OPEN_COVER, VALANCE)
+
+    (command,) = _drive_commands(gateway)
+    assert command["actions"] == [
+        {
+            "destinationId": AWNING_ID,
+            "actionId": dest.action(ACTION_DESC.ValanceDrive).id,
+            "parameters": {"percentage": 0},
+        },
+        {
+            "destinationId": AWNING_ID,
+            "actionId": dest.action(ACTION_DESC.AwningDrive).id,
+            "parameters": {"percentage": 0},
+        },
+    ]
+    assert hass.states.get(AWNING).state == "opening"
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+async def test_stop_of_the_valance_stops_the_awning(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The stop of the destination stops both drives, shown before the next poll."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _awning_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    await _call(hass, SERVICE_OPEN_COVER, VALANCE)
+    clock.now += 6
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_STOP_COVER, VALANCE)
+    clock.now += 1
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert gateway.commands_named("getStatus") == []
+    awning = hass.states.get(AWNING)
+    assert awning.state == "open"
+    assert awning.attributes[ATTR_CURRENT_POSITION] == 10
+    assert hass.states.get(VALANCE).state == "open"
 
 
 @pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)

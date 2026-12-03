@@ -11,12 +11,22 @@ Changed:
 - A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
+- A stop of an awning or its valance stops both covers, and a command to one of them
+  sends a running drive of the other again (`pywmswebcontrolpro` 0.11.0). This is
+  assumed, not tested on a hub. A cover that the stop of the other one ends shows it
+  at the next position update instead of after the next status request.
 - The identify button and the scenes use the commands of the library
   (`Destination.identify()`, `Scene.execute()`). The delays until the status is asked
   after a rotation or a scene come from the library, unchanged at 5 and 120 seconds.
 
 Fixed:
 
+- The library takes every status over into the movement model and decides when a
+  deviating cover is asked again (`Destination.refresh()`, `RefreshOutcome.follow_up`,
+  `pywmswebcontrolpro` 0.11.0); the coordinator only plans that request. A disabled
+  cover entity no longer leaves the stored position behind, the awning and the valance
+  of one destination are asked again with one request instead of one each, and a
+  command replaces a pending repeated request.
 - A light, dimmer or switch shows the state it was switched to also when no status of
   it came through before, for example after a radio busy answer. Until now it stayed
   unknown until the next status. Lights and switches use the commands of the library

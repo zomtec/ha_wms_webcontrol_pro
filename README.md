@@ -155,7 +155,10 @@ a load) is a device that is connected to it.
 | Sensor | Polling statistics of the gateway and of each destination |
 
 An awning with a valance has two covers, one for each drive, the second one is named
-*Valance*. The valance has its own travel times.
+*Valance*. The valance has its own travel times. A stop of either cover stops both, and
+a command to one of them sends a running drive of the other again. This is an
+assumption of the library that has not been tested on a hub; please open an issue if
+your awning and valance behave differently.
 
 ### Diagnostic entities
 
@@ -313,7 +316,10 @@ the integration asks the affected destination once for its status: after the cal
 drive time for covers, after a few seconds for lights, switches and the rotation. If a
 cover reports a position that differs from the calculated one, it is asked again up to
 three times in a 30 seconds interval. The awning and the valance of one destination
-each get their own request.
+each get their own request after a command; a deviation of either is asked again with
+one request for both. A new command replaces a pending repeated request. The library
+takes the status over itself, so the position stays current also while a cover entity
+is disabled.
 
 The gateway does not tell which components a scene moves or for how long. Two minutes
 after a scene every destination is asked once.
