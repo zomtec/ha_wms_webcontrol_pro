@@ -26,11 +26,5 @@ SERVICE_SET_COVER_POSITION_AND_TILT = "set_cover_position_and_tilt"
 # How often the calculated position of a running drive is written.
 TRAVEL_UPDATE_INTERVAL = timedelta(seconds=1)
 ATTR_POSITION_SOURCE = "position_source"
-# Seconds until the status is requested after a rotation command.
-SETTLE_ROTATION = 5.0
 
 BRIGHTNESS_SCALE = (1, 100)
-# Seconds until every destination is asked after a scene. The hub does not tell
-# which drives a scene moves or for how long, so this is the delay that the
-# library uses for a drive of unknown duration.
-SETTLE_SCENE = 120.0

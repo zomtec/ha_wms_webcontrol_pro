@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from pywmswebcontrolpro.scene import Scene as WMS_Scene
 
-from .const import ATTRIBUTION, DOMAIN, MANUFACTURER, SETTLE_SCENE
+from .const import ATTRIBUTION, DOMAIN, MANUFACTURER
 from .coordinator import (
     WebControlProConfigEntry,
     WebControlProCoordinator,
@@ -111,5 +111,5 @@ class WebControlProScene(Scene):
     @override
     async def async_activate(self, **kwargs: Any) -> None:
         """Activate the scene and ask every destination for its state later."""
-        await async_send_command(self._scene.name, self._scene())
-        self._coordinator.async_schedule_refresh_all(SETTLE_SCENE, REFRESH_KEY)
+        delay = await async_send_command(self._scene.name, self._scene.execute())
+        self._coordinator.async_schedule_refresh_all(delay, REFRESH_KEY)

@@ -15,6 +15,9 @@ Changed:
   sends a running drive of the other again (`pywmswebcontrolpro` 0.11.0). This is
   assumed, not tested on a hub. A cover that the stop of the other one ends shows it
   at the next position update instead of after the next status request.
+- The identify button and the scenes use the commands of the library
+  (`Destination.identify()`, `Scene.execute()`). The delays until the status is asked
+  after a rotation or a scene come from the library, unchanged at 5 and 120 seconds.
 
 Fixed:
 
@@ -28,6 +31,10 @@ Fixed:
   it came through before, for example after a radio busy answer. Until now it stayed
   unknown until the next status. Lights and switches use the commands of the library
   for them (`Destination.light()`, `Destination.load()`, `pywmswebcontrolpro` 0.11.0).
+- The rotation of slats without a slat drive is sent in whole degrees and shows the
+  sent rotation at once. Until now a value with decimals went to the hub as it was, and
+  the entity showed the old rotation until the next status. It uses the commands of the
+  library (`Destination.slat_rotation()`, `pywmswebcontrolpro` 0.11.0).
 
 Documentation:
 

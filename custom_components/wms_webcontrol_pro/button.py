@@ -48,7 +48,7 @@ class WebControlProIdentifyButton(WebControlProEntity, ButtonEntity):
     @override
     async def async_press(self) -> None:
         """Handle the button press to identify the device."""
-        await self._async_command(self._dest.action(ACTION_DESC.Identify)())
+        await self._async_command(self._dest.identify())
 
 
 class WebControlProRotationResetButton(WebControlProEntity, ButtonEntity):
