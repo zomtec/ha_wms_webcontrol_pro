@@ -23,6 +23,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.settings import TravelDirection
+from pywmswebcontrolpro.travel import TravelSettings
 
 from .conftest import FakeGateway
 from .helpers import setup_config_entry
@@ -34,6 +35,7 @@ AWNING_ID = 58717
 ROLLER_SETUP = ("config_prod_roller_shutter.json", "status_prod_roller_shutter.json")
 SLAT_SETUP = ("config_prod_slat_rotate.json", "status_prod_slat_rotate.json")
 AWNING_SETUP = ("config_prod_awning_valance.json", "status_prod_valance.json")
+SETTLE_ROTATION = TravelSettings().settle_rotation
 
 
 def _entity_id(hass: HomeAssistant, domain: str, unique_id: str) -> str:
@@ -262,6 +264,44 @@ async def test_rotation_raw_sends_the_rotation_and_requests_the_state(
     actions = [c for c in gateway.commands if c["command"] == "action"]
     parameters: list[dict[str, Any]] = [a["parameters"] for a in actions[0]["actions"]]
     assert parameters == [{"rotation": 20}]
+    assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
+        [SLAT_ID]
+    ]
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """Slats that only turn get whole degrees and show the sent rotation."""
+    (dest,) = [d for d in gateway.config["destinations"] if d["id"] == SLAT_ID]
+    dest["actions"] = [
+        a for a in dest["actions"] if a["actionDescription"] != ACTION_DESC.SlatDrive
+    ]
+    assert await setup_config_entry(hass, mock_config_entry)
+    rotation = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation")
+    gateway.commands.clear()
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: rotation, ATTR_VALUE: 20.6},
+        blocking=True,
+    )
+
+    (command,) = gateway.commands_named("action")
+    assert [a["parameters"] for a in command["actions"]] == [{"rotation": 21}]
+    assert float(hass.states.get(rotation).state) == 21
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_ROTATION - 1)
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not gateway.commands_named("getStatus")
+
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_ROTATION + 1)
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
         [SLAT_ID]
     ]

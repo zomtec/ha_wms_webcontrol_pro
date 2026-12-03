@@ -25,7 +25,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.wms_webcontrol_pro.const import SETTLE_SCENE
+from pywmswebcontrolpro.scene import SETTLE_AFTER_SCENE
 
 from .conftest import FakeGateway
 from .helpers import read_configuration, setup_config_entry
@@ -187,13 +187,13 @@ async def test_scene_asks_every_destination_afterwards(
         SCENE_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: entity_id}, blocking=True
     )
     async_fire_time_changed(
-        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_SCENE - 1)
+        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_AFTER_SCENE - 1)
     )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert not gateway.commands_named("getStatus")
 
     async_fire_time_changed(
-        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_SCENE + 1)
+        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_AFTER_SCENE + 1)
     )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(gateway.commands_named("getStatus")) == 2
@@ -270,7 +270,7 @@ async def test_failed_scene_is_an_error_and_asks_nothing(
 
     assert error.value.translation_key == translation_key
     async_fire_time_changed(
-        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_SCENE + 1)
+        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_AFTER_SCENE + 1)
     )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert not gateway.commands_named("getStatus")

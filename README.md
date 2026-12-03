@@ -212,7 +212,8 @@ horizontal.
 
 *Stop tilt* sends the same stop command as *Stop*: the hub has one stop for the drive
 and the rotation of a destination. It helps with slat roofs, which turn slowly. A status
-request 2 seconds later shows where the slats stopped.
+request 2 seconds later shows where the slats stopped. A cover whose destination has no
+stop command offers neither *Stop* nor *Stop tilt*.
 
 ### Drive and tilt one after the other
 
