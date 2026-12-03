@@ -4,7 +4,7 @@
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 0.11.0rc4, the pre-release of 0.11.0. The integration
+- Requires `pywmswebcontrolpro` 0.11.0rc5, the pre-release of 0.11.0. The integration
   uses its new API: the travel direction from `pywmswebcontrolpro.settings`, the values
   of an action through `Action.values` and the movement model of a cover through
   `Cover.model` and `Destination.covers`.
@@ -13,7 +13,7 @@ Changed:
   (`pywmswebcontrolpro` 0.11.0rc2).
 - A status request that still waits for its turn when a command to the same
   destination is sent is not sent any more, its answer would come while the cover moves
-  (`pywmswebcontrolpro` 0.11.0rc4). The command requests the status itself afterwards.
+  (`pywmswebcontrolpro` 0.11.0rc5). The command requests the status itself afterwards.
 - After a drive without a tilt a slat cover shows the tilt it had before the drive,
   like the motor turns the slats back, instead of the tilt of the direction
   (`pywmswebcontrolpro` 0.11.0rc3).
