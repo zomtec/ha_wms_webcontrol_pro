@@ -26,6 +26,8 @@ Changed:
 
 Fixed:
 
+- Home Assistant no longer warns that the integration uses the deprecated alias
+  `UNDEFINED`, it uses `homeassistant.helpers.typing.Undefined`.
 - A cover offers *Stop* and *Stop tilt* only when its destination has a stop command
   (`Cover.can_stop`, `pywmswebcontrolpro` 0.11.0). Until now both were always offered
   and failed without one. Whether such destinations exist is not known.
