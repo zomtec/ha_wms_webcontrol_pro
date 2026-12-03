@@ -1,22 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 0.11.0rc5, the pre-release of 0.11.0. The integration
-  uses its new API: the travel direction from `pywmswebcontrolpro.settings`, the values
-  of an action through `Action.values` and the movement model of a cover through
-  `Cover.model` and `Destination.covers`.
+- Requires `pywmswebcontrolpro` 0.11.0. The integration uses its new API: the travel
+  direction from `pywmswebcontrolpro.settings`, the values of an action through
+  `Action.values` and the movement model of a cover through `Cover.model` and
+  `Destination.covers`.
 - After a series of commands to one cover, the status requests that wait for each other
   are sent once instead of once for each command, with less radio traffic
-  (`pywmswebcontrolpro` 0.11.0rc2).
+  (`pywmswebcontrolpro` 0.11.0).
 - A status request that still waits for its turn when a command to the same
   destination is sent is not sent any more, its answer would come while the cover moves
-  (`pywmswebcontrolpro` 0.11.0rc5). The command requests the status itself afterwards.
+  (`pywmswebcontrolpro` 0.11.0). The command requests the status itself afterwards.
 - After a drive without a tilt a slat cover shows the tilt it had before the drive,
   like the motor turns the slats back, instead of the tilt of the direction
-  (`pywmswebcontrolpro` 0.11.0rc3).
+  (`pywmswebcontrolpro` 0.11.0).
 - A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
