@@ -15,7 +15,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.destination import Destination
-from pywmswebcontrolpro.store import TravelDirection
+from pywmswebcontrolpro.settings import TravelDirection
 
 from .const import SETTLE_ROTATION
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
@@ -244,7 +244,7 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @override
     def native_value(self) -> float | None:
         """Return the current value."""
-        rotation = self._action["rotation"]
+        rotation = self._action.values.get("rotation")
         return None if rotation is None else float(rotation)
 
     @override

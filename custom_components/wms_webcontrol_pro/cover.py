@@ -115,7 +115,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         self._action = self._cover.drive
         # Each drive of a destination asks for the status on its own.
         self._refresh_key = str(self._action.id)
-        self._model: CoverModel = self._action.model
+        self._model: CoverModel = self._cover.model
         self._last_outcome: RefreshOutcome | None = None
         self._unsub_tick: CALLBACK_TYPE | None = None
         self._follow_ups = 0

@@ -202,8 +202,8 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
     def _is_travelling(self, dest_id: int) -> bool:
         """Return True while the library calculates a drive of a destination."""
         return any(
-            action.model.is_travelling
-            for action in self.hub.dests[dest_id].actions.values()
+            cover.model.is_travelling
+            for cover in self.hub.dests[dest_id].covers.values()
         )
 
     def _has_pending(self, dest_id: int) -> bool:

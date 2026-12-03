@@ -4,6 +4,10 @@
 
 Changed:
 
+- Requires `pywmswebcontrolpro` 0.11.0rc1, the pre-release of 0.11.0. The integration
+  uses its new API: the travel direction from `pywmswebcontrolpro.settings`, the values
+  of an action through `Action.values` and the movement model of a cover through
+  `Cover.model` and `Destination.covers`.
 - A tilt is sent with a drive, and a drive repeats a tilt, only while the first command
   runs in the movement model and up to 0.5 seconds after it, instead of up to 2 seconds
   (`pywmswebcontrolpro` 0.11.0).
