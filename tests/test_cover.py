@@ -56,7 +56,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
     WMS_WebControl_pro_API_actionType,
 )
-from pywmswebcontrolpro.store import TravelDirection
+from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import COMMAND_URL, FakeGateway
 from .helpers import setup_config_entry
@@ -374,7 +374,7 @@ async def test_stop_sends_the_stop_command_and_freezes_the_drive(
 
     (command,) = _drive_commands(gateway)
     assert command["actions"][0]["destinationId"] == ROLLER_ID
-    assert not dest.action(ACTION_DESC.RollerShutterBlindDrive).model.is_travelling
+    assert not dest.cover(ACTION_DESC.RollerShutterBlindDrive).model.is_travelling
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
