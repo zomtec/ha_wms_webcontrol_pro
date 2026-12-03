@@ -55,7 +55,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
     WMS_WebControl_pro_API_actionType,
 )
-from pywmswebcontrolpro.destination import FOLLOW_UP_DELAY
+from pywmswebcontrolpro.destination import FOLLOW_UP_DELAY, Destination
 from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import COMMAND_URL, FakeGateway
@@ -713,6 +713,74 @@ async def test_awning_and_valance_each_get_their_status_request(
     cover = hass.states.get(AWNING)
     assert cover.state == "closed"
     assert cover.attributes[ATTR_POSITION_SOURCE] == "measured"
+
+
+async def _awning_with_travel_times(entry: MockConfigEntry) -> Destination:
+    """Give the awning a travel time of 60 s and the valance one of 10 s."""
+    dest = entry.runtime_data.hub.dests[AWNING_ID]
+    for description, seconds in (
+        (ACTION_DESC.AwningDrive, 60),
+        (ACTION_DESC.ValanceDrive, 10),
+    ):
+        for direction in TravelDirection:
+            await dest.action(description).set_travel_time(direction, seconds)
+    return dest
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+@pytest.mark.usefixtures("clock")
+async def test_valance_command_sends_the_running_awning_drive_again(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """The library assumes that the hub runs only the last command of a destination."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    dest = await _awning_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_OPEN_COVER, VALANCE)
+
+    (command,) = _drive_commands(gateway)
+    assert command["actions"] == [
+        {
+            "destinationId": AWNING_ID,
+            "actionId": dest.action(ACTION_DESC.ValanceDrive).id,
+            "parameters": {"percentage": 0},
+        },
+        {
+            "destinationId": AWNING_ID,
+            "actionId": dest.action(ACTION_DESC.AwningDrive).id,
+            "parameters": {"percentage": 0},
+        },
+    ]
+    assert hass.states.get(AWNING).state == "opening"
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+async def test_stop_of_the_valance_stops_the_awning(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    """The stop of the destination stops both drives, shown before the next poll."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _awning_with_travel_times(mock_config_entry)
+    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    await _call(hass, SERVICE_OPEN_COVER, VALANCE)
+    clock.now += 6
+    gateway.commands.clear()
+
+    await _call(hass, SERVICE_STOP_COVER, VALANCE)
+    clock.now += 1
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert gateway.commands_named("getStatus") == []
+    awning = hass.states.get(AWNING)
+    assert awning.state == "open"
+    assert awning.attributes[ATTR_CURRENT_POSITION] == 10
+    assert hass.states.get(VALANCE).state == "open"
 
 
 @pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
