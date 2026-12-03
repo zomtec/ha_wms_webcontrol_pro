@@ -108,7 +108,7 @@ async def async_remove_config_entry_device(
     device_entry: dr.DeviceEntry,
 ) -> bool:
     """Allow to remove a device that the hub does not report any more."""
-    valid = entry.runtime_data.coordinator.async_valid_identifiers()
+    valid = entry.runtime_data.coordinator.devices.valid_identifiers()
     return all(
         identifier not in valid
         for domain, identifier in device_entry.identifiers
