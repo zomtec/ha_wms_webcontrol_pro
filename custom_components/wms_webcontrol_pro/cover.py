@@ -20,15 +20,9 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.destination import Destination
-from pywmswebcontrolpro.refresh import RefreshOutcome
-from pywmswebcontrolpro.travel import CoverModel, valid_percentage, valid_rotation
+from pywmswebcontrolpro.travel import CoverModel
 
-from .const import (
-    ATTR_POSITION_SOURCE,
-    FOLLOW_UP_POLL_DELAY,
-    MAX_FOLLOW_UP_POLLS,
-    TRAVEL_UPDATE_INTERVAL,
-)
+from .const import ATTR_POSITION_SOURCE, TRAVEL_UPDATE_INTERVAL
 from .conversion import (
     closed_tilts,
     open_tilt,
@@ -95,8 +89,8 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     """Base representation of a WMS based cover.
 
     The library keeps the movement model of the drive action in the values of
-    the hub. The entity converts its position and tilt, sends the commands,
-    shows the model and hands the measured values over.
+    the hub and takes the measured values over with each status. The entity
+    converts its position and tilt, sends the commands and shows the model.
     """
 
     _drive_action_desc: ACTION_DESC
@@ -116,17 +110,9 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         # Each drive of a destination asks for the status on its own.
         self._refresh_key = str(self._action.id)
         self._model: CoverModel = self._cover.model
-        self._last_outcome: RefreshOutcome | None = None
         self._unsub_tick: CALLBACK_TYPE | None = None
-        self._follow_ups = 0
 
     # --- Lifecycle ---
-
-    @override
-    async def async_added_to_hass(self) -> None:
-        """Take over the status of the setup poll."""
-        await super().async_added_to_hass()
-        await self._async_take_measurement()
 
     @override
     async def async_will_remove_from_hass(self) -> None:
@@ -170,52 +156,11 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         """Return if the cover is closing."""
         return self._model.is_closing
 
-    # --- Measurements ---
-
-    def _measured_rotation(self, outcome: RefreshOutcome) -> int | None:
-        """Return the rotation contained in a status result."""
-        return None
-
-    async def _async_take_measurement(self) -> None:
-        """Take over a new measured percentage or rotation while the cover stands still.
-
-        The library updates the model before it stores it, so the model is
-        current as soon as this coroutine waits for the first time.
-        """
-        outcome = self.coordinator.data.get(self._dest.id)
-        if outcome is None or outcome is self._last_outcome:
-            return
-        self._last_outcome = outcome
-        if not outcome:
-            self._follow_ups = 0
-            return
-
-        value = outcome.values.get(self._action.id)
-        percentage = valid_percentage(value.get("percentage")) if value else None
-        rotation = self._measured_rotation(outcome)
-        if percentage is None and rotation is None:
-            self._follow_ups = 0
-            return
-
-        # A status can contain the rotation without the percentage, it is used too.
-        result = await self._cover.apply_measurement(percentage, rotation)
-        self._sync_ticker()
-        if not result.applied:
-            return
-        if result.deviation and self._follow_ups < MAX_FOLLOW_UP_POLLS:
-            # The cover moved without a command of this integration or is
-            # still moving. Ask again until two results match.
-            self._follow_ups += 1
-            self._schedule_refresh(FOLLOW_UP_POLL_DELAY)
-        else:
-            self._follow_ups = 0
-
     @callback
     @override
     def _handle_coordinator_update(self) -> None:
-        """Take over the measurement and write the state."""
-        # Started eagerly, the model has the measurement before the state is written.
-        self.hass.async_create_task(self._async_take_measurement(), eager_start=True)
+        """Follow a drive that a status shows and write the state."""
+        self._sync_ticker()
         super()._handle_coordinator_update()
 
     # --- Position updates during a drive ---
@@ -265,7 +210,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
             if not self._model.is_travelling:
                 self._schedule_refresh(self._model.settings.settle_unknown_travel)
             raise
-        self._follow_ups = 0
         self._sync_ticker()
         self._schedule_refresh(delay)
         self.async_write_ha_state()
@@ -338,12 +282,6 @@ class WebControlProSlatRotate(WebControlProSlat):
         """Initialize the cover with its tilt action."""
         super().__init__(coordinator, dest)
         self._tilt_action = dest.action(self._tilt_action_desc)
-
-    @override
-    def _measured_rotation(self, outcome: RefreshOutcome) -> int | None:
-        """Return the rotation contained in a status result."""
-        value = outcome.values.get(self._tilt_action.id)
-        return valid_rotation(value.get("rotation")) if value else None
 
     @property
     @override

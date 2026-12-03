@@ -36,6 +36,9 @@ type WebControlProConfigEntry = ConfigEntry[WebControlProData]
 HUB = None
 type PollTarget = int | None
 
+# Key of the request that checks a deviating measurement again.
+FOLLOW_UP_KEY = "follow_up"
+
 
 @dataclass
 class WebControlProData:
@@ -283,10 +286,13 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
 
         A request that failed is followed by a ping, so a hub that stopped
         answering is noticed with the next request and not with the next
-        reading of the configuration.
+        reading of the configuration. A deviating measurement is asked again
+        after the delay that the library returns.
         """
         outcome: RefreshOutcome = await self.hub.dests[dest_id].refresh(cause=cause)
         self._attempts[dest_id] = monotonic()
+        if outcome.follow_up is not None:
+            self.async_schedule_refresh(dest_id, outcome.follow_up, FOLLOW_UP_KEY)
         if (
             outcome.result is RefreshResult.ERROR
             and not await self._async_hub_answers()
@@ -316,9 +322,13 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         """Request the status of one destination once after a delay.
 
         A pending request with the same key is replaced. Two drives of one
-        destination use their own key, so each of them gets its request.
+        destination use their own key, so each of them gets its request. A
+        request after a command also replaces a pending follow-up request, the
+        command starts a new series of them in the library.
         """
         self.async_cancel_refresh(dest_id, key)
+        if key != FOLLOW_UP_KEY:
+            self.async_cancel_refresh(dest_id, FOLLOW_UP_KEY)
 
         @callback
         def _fire(_now: object) -> None:
