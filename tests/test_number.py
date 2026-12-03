@@ -22,7 +22,7 @@ from pytest_homeassistant_custom_component.common import (
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
-from pywmswebcontrolpro.store import TravelDirection
+from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import FakeGateway
 from .helpers import setup_config_entry
