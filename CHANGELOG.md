@@ -18,6 +18,9 @@ Changed:
 
 Fixed:
 
+- A cover offers *Stop* and *Stop tilt* only when its destination has a stop command
+  (`Cover.can_stop`, `pywmswebcontrolpro` 0.11.0). Until now both were always offered
+  and failed without one. Whether such destinations exist is not known.
 - The library takes every status over into the movement model and decides when a
   deviating cover is asked again (`Destination.refresh()`, `RefreshOutcome.follow_up`,
   `pywmswebcontrolpro` 0.11.0); the coordinator only plans that request. A disabled
