@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -201,6 +201,23 @@ async def test_pending_retry_is_cancelled_on_unload(
     assert await setup_config_entry(hass, mock_config_entry)
     await _command_finds_hub_gone(hass, mock_config_entry, gateway)
     assert await unload_config_entry(hass, mock_config_entry)
+
+    await _pass_time(hass, freezer, RETRY_AFTER_FAILURE + 1)
+
+    assert _polls(gateway) == []
+
+
+@pytest.mark.parametrize("gateway", [ONE], indirect=True)
+async def test_no_retry_while_home_assistant_stops(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A retry that falls due during the shutdown does not ask the hub."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _command_finds_hub_gone(hass, mock_config_entry, gateway)
+    hass.set_state(CoreState.stopping)
 
     await _pass_time(hass, freezer, RETRY_AFTER_FAILURE + 1)
 

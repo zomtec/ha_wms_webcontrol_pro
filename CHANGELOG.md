@@ -8,6 +8,8 @@ Fixed:
   asked again after one minute, as after a regular request. Before, the entities could
   stay unavailable until the next regular request, about 15 minutes with one
   destination.
+- Turning on a dimmer with the lowest brightness (1 of 255) turned the light off. Every
+  brightness now sends at least 1 %.
 
 ## 0.8.0
 

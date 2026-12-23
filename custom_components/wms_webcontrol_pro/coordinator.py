@@ -344,6 +344,8 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         @callback
         def _retry(_now: object) -> None:
             self._cancel_retry = None
+            if self.hass.is_stopping:
+                return
             self.config_entry.async_create_background_task(
                 self.hass, self.async_refresh(), name=f"{DOMAIN} retry"
             )
