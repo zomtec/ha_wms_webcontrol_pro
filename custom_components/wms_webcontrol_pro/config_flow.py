@@ -33,7 +33,6 @@ class WebControlProConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for a WMS WebControl pro hub."""
 
     VERSION = 1
-    MINOR_VERSION = 2
 
     @override
     async def async_step_dhcp(
