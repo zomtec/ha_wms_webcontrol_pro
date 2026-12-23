@@ -317,7 +317,9 @@ The workaround ends by itself when a firmware reports other limits, and will the
 removed from the library.
 
 *Raw rotation* is a diagnostic value with the limits of the gateway and disabled by
-default, enable it in the entity settings if you need it.
+default, enable it in the entity settings if you need it. During a movement of a slat
+drive it shows the slat angle at the end of the movement, while the tilt of the cover
+shows the angle on the way.
 
 ## Actions
 

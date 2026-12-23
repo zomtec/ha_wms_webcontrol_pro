@@ -211,9 +211,8 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @callback
     @override
     def _async_write_command_state(self) -> None:
-        """Follow the calculated drive and write the state."""
-        self._sync_ticker()
-        self.async_write_ha_state()
+        """Write all entities, the raw rotation shows the same model."""
+        self.coordinator.async_update_listeners()
 
     async def _async_move(self, command: Awaitable[float]) -> None:
         """Send a command that drives the cover."""
