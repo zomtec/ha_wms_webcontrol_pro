@@ -115,8 +115,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         if not self._cover.can_stop:
             self._attr_supported_features &= ~STOP_FEATURES
 
-    # --- Lifecycle ---
-
     @override
     async def async_added_to_hass(self) -> None:
         """Allow the position updates again, a new entity id adds the entity anew."""
@@ -129,8 +127,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         await super().async_will_remove_from_hass()
         self._removed = True
         self._stop_ticker()
-
-    # --- State ---
 
     @property
     @override
@@ -173,8 +169,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         self._sync_ticker()
         super()._handle_coordinator_update()
 
-    # --- Position updates during a drive ---
-
     @callback
     def _stop_ticker(self) -> None:
         """Stop the position updates."""
@@ -205,8 +199,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         # A stop of the other drive of the destination ends the drive as well.
         if finished or after != before or self._unsub_tick is None:
             self.async_write_ha_state()
-
-    # --- Commands ---
 
     @callback
     @override
