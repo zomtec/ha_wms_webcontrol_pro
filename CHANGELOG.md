@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Fixed:
+
+- Turning on a dimmer with the lowest brightness (1 of 255) turned the light off. Every
+  brightness now sends at least 1 %.
+
 ## 0.8.0
 
 Changed:
