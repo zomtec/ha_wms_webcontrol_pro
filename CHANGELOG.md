@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Fixed:
+
+- If the status request after a command finds that the gateway does not answer, it is
+  asked again after one minute, as after a regular request. Before, the entities could
+  stay unavailable until the next regular request, about 15 minutes with one
+  destination.
+
 ## 0.8.0
 
 Changed:

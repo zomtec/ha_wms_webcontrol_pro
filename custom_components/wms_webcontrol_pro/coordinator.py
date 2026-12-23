@@ -76,6 +76,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self.hub = hub
         self.configuration_reads = 0
         self._pending: dict[tuple[int, str], CALLBACK_TYPE] = {}
+        self._cancel_retry: CALLBACK_TYPE | None = None
         # Monotonic time of the last request for each target, also a failed one.
         self._attempts: dict[PollTarget, float] = {}
         self.devices = HubDevices(hass, entry, hub)
@@ -201,6 +202,8 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
             self._attempts[HUB] = monotonic()
             self.update_interval = self._poll_interval()
             return {}
+        # This request takes the place of a retry, a failure sets its own.
+        self._async_cancel_retry()
         target = self._next_target()
         outcome: RefreshOutcome | None = None
         if target is HUB:
@@ -318,14 +321,45 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         try:
             outcome = await self._async_request_status(dest_id, RefreshCause.COMMAND)
         except UpdateFailed as err:
-            self.async_set_update_error(err)
+            # During a known outage the next request is already set.
+            if self.last_update_success:
+                self.async_set_update_error(err)
+                self._async_schedule_retry()
             return None
         self.data = {**(self.data or {}), dest_id: outcome}
         self.async_update_listeners()
         return outcome
 
     @callback
+    def _async_schedule_retry(self) -> None:
+        """Ask the hub again soon after a request outside the regular ones failed.
+
+        async_set_update_error schedules nothing and ignores retry_after, only
+        a failed regular request is repeated early by the base class.
+        """
+        if self.config_entry.pref_disable_polling:
+            return
+        self._async_cancel_retry()
+
+        @callback
+        def _retry(_now: object) -> None:
+            self._cancel_retry = None
+            self.config_entry.async_create_background_task(
+                self.hass, self.async_refresh(), name=f"{DOMAIN} retry"
+            )
+
+        self._cancel_retry = async_call_later(self.hass, RETRY_AFTER_FAILURE, _retry)
+
+    @callback
+    def _async_cancel_retry(self) -> None:
+        """Cancel a pending retry."""
+        if self._cancel_retry is not None:
+            self._cancel_retry()
+            self._cancel_retry = None
+
+    @callback
     def async_stop(self) -> None:
         """Cancel all pending requests."""
+        self._async_cancel_retry()
         for dest_id in {pending_id for pending_id, _ in self._pending}:
             self.async_cancel_refresh(dest_id)
