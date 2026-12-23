@@ -5,6 +5,7 @@ and 100 closed, the rotation of slats is in degrees, 0 is horizontal. A cover
 of Home Assistant has a position (0 closed, 100 open) and a tilt from 0 to
 100. The minimum rotation is tilt 100 and the maximum rotation tilt 0, so
 the slats that the hub turns to the minimum when it drives up show tilt 100.
+The position of an awning is the percentage itself, 0 retracted (closed).
 """
 
 import math
@@ -17,6 +18,13 @@ def position_from_percentage(percentage: float | None) -> int | None:
     if percentage is None:
         return None
     return int(100 - clamp_percent(percentage) + 0.5)
+
+
+def position_from_extension(percentage: float | None) -> int | None:
+    """Return the position of an awning, the percentage that it is extended."""
+    if percentage is None:
+        return None
+    return int(clamp_percent(percentage) + 0.5)
 
 
 def percentage_from_position(position: float) -> float:
