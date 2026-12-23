@@ -1,10 +1,18 @@
 """Tests for homeassistant.update_entity on the WMS WebControl pro entities."""
 
+import asyncio
 from typing import Any
 
 import pytest
 from homeassistant.components.homeassistant.const import DOMAIN as HA_DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
+from homeassistant.components.light.const import DOMAIN as LIGHT_DOMAIN
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+    STATE_OFF,
+    STATE_UNAVAILABLE,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -23,6 +31,7 @@ OTHER_ROLLER_ID = 116682
 
 AWNING_SETUP = ("config_prod_awning_valance.json", "status_prod_valance.json")
 ROLLER_SETUP = ("config_prod_roller_shutter.json", "status_prod_roller_shutter.json")
+LIGHT_SETUP = ("config_prod_load_switch.json",)
 BUSY = {"errors": [0x50005]}
 
 
@@ -75,7 +84,7 @@ async def test_entities_of_one_destination_share_one_request(
     gateway: FakeGateway,
     delay: float,
 ) -> None:
-    """Also entities of a platform that runs its updates one by one."""
+    """Entities of all platforms get the answer of one request."""
     await _setup(hass, mock_config_entry)
     entity_ids = _entity_ids(hass, AWNING_ID)
     assert {entity_id.partition(".")[0] for entity_id in entity_ids} == {
@@ -146,6 +155,77 @@ async def test_outage_is_noticed(
     await _update(hass, gateway, ROLLER)
 
     assert hass.states.get(ROLLER).state == STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+async def test_update_after_an_outage_brings_the_entities_back(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """A hub known to be gone is asked itself, not the destination."""
+    await _setup(hass, mock_config_entry)
+    gateway.stop_answering("getStatus", "getConfiguration", "ping")
+    await _update(hass, gateway, ROLLER)
+    gateway.stop_answering()
+
+    requests = await _update(hass, gateway, ROLLER)
+
+    assert requests == [("getConfiguration", None)]
+    assert hass.states.get(ROLLER).state != STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("gateway", [LIGHT_SETUP], indirect=True)
+async def test_a_command_does_not_wait_for_the_status_requests(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """A command goes out before the update of several lights is done."""
+    await _setup(hass, mock_config_entry)
+    lights = hass.states.async_entity_ids(LIGHT_DOMAIN)
+    assert len(lights) > 2
+    gateway.status_delay = 0.01
+    sent = len(gateway.commands)
+    gateway.status_requested.clear()
+    update = hass.async_create_task(
+        hass.services.async_call(
+            HA_DOMAIN, "update_entity", {ATTR_ENTITY_ID: lights}, blocking=True
+        )
+    )
+    await gateway.status_requested.wait()
+
+    await hass.services.async_call(
+        LIGHT_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: lights[0]}, blocking=True
+    )
+    await update
+
+    commands = [c["command"] for c in gateway.commands[sent:]]
+    assert commands == ["getStatus", "action", *["getStatus"] * (len(lights) - 1)]
+
+
+@pytest.mark.parametrize("gateway", [LIGHT_SETUP], indirect=True)
+async def test_commands_to_one_light_at_once_are_sent_in_order(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """The last command decides the state."""
+    await _setup(hass, mock_config_entry)
+    light = hass.states.async_entity_ids(LIGHT_DOMAIN)[0]
+    gateway.action_delay = 0.01
+    sent = len(gateway.commands)
+
+    await asyncio.gather(
+        *(
+            hass.services.async_call(
+                LIGHT_DOMAIN, service, {ATTR_ENTITY_ID: light}, blocking=True
+            )
+            for service in (SERVICE_TURN_ON, SERVICE_TURN_OFF)
+        )
+    )
+
+    values = [
+        c["actions"][0]["parameters"]["onOffState"]
+        for c in gateway.commands[sent:]
+        if c["command"] == "action"
+    ]
+    assert values == [True, False]
+    assert hass.states.get(light).state == STATE_OFF
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)

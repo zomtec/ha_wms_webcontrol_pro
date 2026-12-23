@@ -20,7 +20,7 @@ from pywmswebcontrolpro.settings import TravelDirection
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
 
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES = 0
 
 # Longest travel time that can be entered, no drive needs more than this.
 MAX_TRAVEL_TIME = 600

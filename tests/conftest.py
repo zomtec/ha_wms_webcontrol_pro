@@ -46,6 +46,7 @@ class FakeGateway:
         self.action_delay = 0.0
         # Seconds the hub takes to answer a status request.
         self.status_delay = 0.0
+        self.status_requested = asyncio.Event()
 
     def stop_answering(self, *commands: str) -> None:
         """Let the requests of the given commands time out, none answers again."""
@@ -72,6 +73,7 @@ class FakeGateway:
         elif command == "getConfiguration":
             body = self.config
         elif command == "getStatus":
+            self.status_requested.set()
             await asyncio.sleep(self.status_delay)
             answers = self.statuses.get(data["destinations"][0], [NO_STATUS])
             body = answers.pop(0) if len(answers) > 1 else answers[0]

@@ -351,6 +351,8 @@ Every call costs radio time, so do not call it in a short cycle. An entity of a
 component asks that component, several entities of one component in one call send one
 request. If the radio channel is busy, nothing is reported and the known state stays.
 An entity of the gateway runs the next regular request instead, a scene sends nothing.
+While the gateway is known to be unreachable, the action asks the gateway and not the
+component, so the entities are back as soon as it answers.
 
 The gateway does not tell which components a scene moves or for how long. Two minutes
 after a scene every destination is asked once.
