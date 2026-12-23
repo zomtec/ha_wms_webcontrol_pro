@@ -4,6 +4,10 @@
 
 Fixed:
 
+- If the status request after a command finds that the gateway does not answer, it is
+  asked again after one minute, as after a regular request. Before, the entities could
+  stay unavailable until the next regular request, about 15 minutes with one
+  destination.
 - The README example that was meant to retract an awning in wind called
   `cover.close_cover`, which most likely extends it. Check automations that you built
   from it. The example now raises a slat blind, and the README describes the direction
