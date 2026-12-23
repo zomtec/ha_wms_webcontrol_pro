@@ -27,7 +27,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from pywmswebcontrolpro.scene import SETTLE_AFTER_SCENE
 
-from .conftest import FakeGateway
+from .conftest import FakeGateway, load_fixture_object
 from .helpers import read_configuration, setup_config_entry
 
 LIGHT_ID = 97358
@@ -136,10 +136,19 @@ async def test_turning_on_after_a_busy_status_shows_on(
 
 
 @pytest.mark.parametrize("gateway", [DIMMER_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("brightness", "percentage", "shown"),
+    [(1, 1, 3), (2, 1, 3), (3, 1, 3), (4, 2, 5), (128, 50, 128), (255, 100, 255)],
+)
 async def test_dimmer_sends_the_brightness_as_percentage(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    brightness: int,
+    percentage: int,
+    shown: int,
 ) -> None:
-    """The brightness is converted to the percentage scale of the hub."""
+    """Every brightness turns the dimmer on, at 1 percent or more."""
     assert await setup_config_entry(hass, mock_config_entry)
     entity_id = _entity_id(hass, LIGHT_DOMAIN, str(LIGHT_ID))
     gateway.commands.clear()
@@ -147,15 +156,49 @@ async def test_dimmer_sends_the_brightness_as_percentage(
     await hass.services.async_call(
         LIGHT_DOMAIN,
         SERVICE_TURN_ON,
-        {ATTR_ENTITY_ID: entity_id, ATTR_BRIGHTNESS: 255},
+        {ATTR_ENTITY_ID: entity_id, ATTR_BRIGHTNESS: brightness},
         blocking=True,
     )
 
     (command,) = _actions(gateway)
-    assert command["actions"][0]["parameters"] == {"percentage": 100}
+    assert command["actions"][0]["parameters"] == {"percentage": percentage}
     state = hass.states.get(entity_id)
     assert state.state == STATE_ON
-    assert state.attributes[ATTR_BRIGHTNESS] == 255
+    assert state.attributes[ATTR_BRIGHTNESS] == shown
+
+
+@pytest.mark.parametrize("gateway", [DIMMER_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("percentage", "brightness"),
+    [(1, 3), (2, 5), (3, 8), (50, 128), (99, 252), (100, 255)],
+)
+async def test_dimmer_keeps_the_percentage_when_the_shown_brightness_is_sent(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    percentage: int,
+    brightness: int,
+) -> None:
+    """A scene that restores the shown brightness does not move the dimmer."""
+    status = load_fixture_object(DIMMER_SETUP[1])
+    dimming, switching = status["details"][0]["data"]["productData"]
+    dimming["value"]["percentage"] = percentage
+    switching["value"]["onOffState"] = True
+    gateway.queue_status(LIGHT_ID, status)
+    assert await setup_config_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, LIGHT_DOMAIN, str(LIGHT_ID))
+    assert hass.states.get(entity_id).attributes[ATTR_BRIGHTNESS] == brightness
+    gateway.commands.clear()
+
+    await hass.services.async_call(
+        LIGHT_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: entity_id, ATTR_BRIGHTNESS: brightness},
+        blocking=True,
+    )
+
+    (command,) = _actions(gateway)
+    assert command["actions"][0]["parameters"] == {"percentage": percentage}
 
 
 @pytest.mark.parametrize("gateway", [SCENE_SETUP], indirect=True)
