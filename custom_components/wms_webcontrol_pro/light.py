@@ -98,5 +98,8 @@ class WebControlProDimmer(WebControlProLight):
             await super().async_turn_on(**kwargs)
             return
 
-        percentage = brightness_to_value(BRIGHTNESS_SCALE, kwargs[ATTR_BRIGHTNESS])
+        # The hub takes whole percent and 0 is off. Not rounded up, so that sending
+        # the shown brightness again does not move the dimmer.
+        brightness = brightness_to_value(BRIGHTNESS_SCALE, kwargs[ATTR_BRIGHTNESS])
+        percentage = max(1, round(brightness))
         await self._async_run(self._light.set_brightness(percentage))
