@@ -45,6 +45,7 @@ class WebControlProIdentifyButton(WebControlProEntity, ButtonEntity):
     """Representation of a WMS based identify button."""
 
     _attr_device_class = ButtonDeviceClass.IDENTIFY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @override
     async def async_press(self) -> None:
