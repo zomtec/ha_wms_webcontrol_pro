@@ -12,6 +12,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.destination import Destination
+from pywmswebcontrolpro.switching import SETTLE_AFTER_SWITCH
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
@@ -48,7 +49,7 @@ class WebControlProIdentifyButton(WebControlProEntity, ButtonEntity):
     @override
     async def async_press(self) -> None:
         """Handle the button press to identify the device."""
-        await self._async_command(self._dest.identify())
+        await self._async_command(self._dest.identify(), SETTLE_AFTER_SWITCH)
 
 
 class WebControlProRotationResetButton(WebControlProEntity, ButtonEntity):
