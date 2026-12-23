@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Fixed:
+
+- The README example that was meant to retract an awning in wind called
+  `cover.close_cover`, which most likely extends it. Check automations that you built
+  from it. The example now raises a slat blind, and the README describes the direction
+  of awnings.
+
 ## 0.8.0
 
 Changed:
