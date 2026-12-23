@@ -154,10 +154,11 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
 
     def _is_travelling(self, dest_id: int) -> bool:
         """Return True while the library calculates a drive of a destination."""
-        return any(
-            cover.model.is_travelling
-            for cover in self.hub.dests[dest_id].covers.values()
-        )
+        covers = self.hub.dests[dest_id].covers.values()
+        # Without an enabled cover entity nothing else ends a calculated drive.
+        for cover in covers:
+            cover.advance()
+        return any(cover.model.is_travelling for cover in covers)
 
     def _has_pending(self, dest_id: int) -> bool:
         """Return True if a request of the destination is scheduled."""

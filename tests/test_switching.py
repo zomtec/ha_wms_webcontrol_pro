@@ -291,7 +291,7 @@ async def test_failed_command_is_an_error_and_keeps_the_state(
         ({"status": 0}, ("sceneActions",), "command_failed"),
     ],
 )
-async def test_failed_scene_is_an_error_and_asks_nothing(
+async def test_failed_scene_is_an_error(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     gateway: FakeGateway,
@@ -312,11 +312,6 @@ async def test_failed_scene_is_an_error_and_asks_nothing(
         )
 
     assert error.value.translation_key == translation_key
-    async_fire_time_changed(
-        hass, dt_util.utcnow() + timedelta(seconds=SETTLE_AFTER_SCENE + 1)
-    )
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert not gateway.commands_named("getStatus")
 
 
 @pytest.mark.parametrize("gateway", [SCENE_SETUP], indirect=True)

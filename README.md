@@ -333,6 +333,10 @@ one request for both. A new command replaces a pending repeated request. The lib
 takes the status over itself, so the position stays current also while a cover entity
 is disabled.
 
+The status is also asked after a command that failed or that Home Assistant cancelled,
+for example when a script is stopped, because the gateway may still have run it. After a
+failed or cancelled scene every component is asked, as after a successful one.
+
 The action `homeassistant.update_entity` asks for the status right away. Use it to get
 the state after an operation with a wall transmitter or the WMS app, for example in an
 automation:
