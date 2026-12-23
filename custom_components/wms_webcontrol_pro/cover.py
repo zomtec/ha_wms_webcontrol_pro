@@ -118,6 +118,12 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     # --- Lifecycle ---
 
     @override
+    async def async_added_to_hass(self) -> None:
+        """Allow the position updates again, a new entity id adds the entity anew."""
+        await super().async_added_to_hass()
+        self._removed = False
+
+    @override
     async def async_will_remove_from_hass(self) -> None:
         """Stop the position updates."""
         await super().async_will_remove_from_hass()

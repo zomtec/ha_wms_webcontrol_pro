@@ -1027,6 +1027,31 @@ async def _advance(hass: HomeAssistant, clock: FakeClock, seconds: float) -> Non
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+async def test_cover_follows_a_drive_after_its_entity_id_changed(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    entity_registry: er.EntityRegistry,
+    clock: FakeClock,
+) -> None:
+    """Home Assistant adds the same entity again, which still shows its drives."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    dest = mock_config_entry.runtime_data.hub.dests[ROLLER_ID]
+    for direction in TravelDirection:
+        await dest.action(ACTION_DESC.RollerShutterBlindDrive).set_travel_time(
+            direction, 20
+        )
+    entity_registry.async_update_entity(ROLLER, new_entity_id="cover.renamed")
+    await hass.async_block_till_done()
+
+    await _call(hass, SERVICE_SET_COVER_POSITION, "cover.renamed", position=50)
+    await _advance(hass, clock, 5)
+
+    cover = hass.states.get("cover.renamed")
+    assert cover.attributes[ATTR_CURRENT_POSITION] == 25
+
+
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
 async def test_tilt_during_a_drive_is_sent_with_the_drive(
     hass: HomeAssistant,
