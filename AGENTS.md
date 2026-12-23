@@ -68,6 +68,21 @@ mypy
 python -m pytest
 ```
 
+## Dependabot pull requests
+
+The owner allows agents to merge trivial Dependabot pull requests without asking.
+Trivial means no direct effect on how the integration works:
+
+- GitHub Actions version bumps.
+- Bumps of lint and test tools in `requirements_lint.txt` or `requirements_test.txt`,
+  such as `ruff` or `mypy`.
+
+Merge only when all checks are green and the pull request is mergeable, then tell the
+owner what was merged. Everything else is only reported, never merged: library or other
+runtime dependencies, the pin in `manifest.json`, bumps of
+`pytest-homeassistant-custom-component` (they change the tested Home Assistant
+version) and any pull request or issue opened by someone other than Dependabot.
+
 ## Release
 
 Merging a new version into the default branch releases it, see "Release" in
