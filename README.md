@@ -453,7 +453,23 @@ test package. Both go away with a test package for 2026.12.
 
 Between two releases of the library, `requirements_test_override.txt` also installs the
 library from its `master` branch, so changes in both repositories are tested together.
-`manifest.json` keeps the released version until the next release of the library.
+`manifest.json` keeps the released version until the next release of the library. Such a
+change needs a `## Unreleased` section in `CHANGELOG.md`, a test rejects the library from
+git under a version heading.
 
-The version in `manifest.json` stays `0.0.0`, the release workflow writes the tag of
-the GitHub release into it. The manifest pins the exact version of the library.
+The manifest pins the exact version of the library.
+
+## Release
+
+Changes are collected in `CHANGELOG.md` under `## Unreleased`. To release, a pull
+request renames that heading to the version, such as `## 1.2.3`, or `## 1.2.3pre1` for
+a pre-release, and sets the same version in `manifest.json`. A final release after
+pre-releases gets the complete list of changes. A new version of the library is released
+first, then the pin follows here.
+
+After the merge into `main`, the workflow `release.yml` sees that there is no tag for
+the newest version, runs the validation of the repository and creates the tag and the
+GitHub release with `wms_webcontrol_pro.zip` and the changelog section as text. HACS
+offers it from there. Do not create tags or releases by hand. A merge that leaves a
+released version or `## Unreleased` on top releases nothing. If a run fails, re-run its
+failed jobs.
