@@ -1,5 +1,5 @@
 ---
-# Releases the newest version of CHANGELOG.md as soon as it is on master without a tag.
+# Releases the newest version of CHANGELOG.md as soon as it is on main without a tag.
 name: Release
 
 on:
@@ -13,6 +13,8 @@ permissions: {}
 concurrency:
   group: release
   cancel-in-progress: false
+  # Without it a newer run replaces a waiting release.
+  queue: max
 
 jobs:
   check:

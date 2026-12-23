@@ -453,7 +453,9 @@ test package. Both go away with a test package for 2026.12.
 
 Between two releases of the library, `requirements_test_override.txt` also installs the
 library from its `master` branch, so changes in both repositories are tested together.
-`manifest.json` keeps the released version until the next release of the library.
+`manifest.json` keeps the released version until the next release of the library. Such a
+change needs a `## Unreleased` section in `CHANGELOG.md`, a test rejects the library from
+git under a version heading.
 
 The manifest pins the exact version of the library.
 

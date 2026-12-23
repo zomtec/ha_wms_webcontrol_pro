@@ -1,6 +1,7 @@
 """Tests for the script behind the release workflow."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,13 @@ def write_versions(root: Path, version: str, pin: str, tested: str) -> None:
 def test_repository_is_releasable() -> None:
     release_info(ROOT)
     check_versions(ROOT, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+
+
+def test_release_uses_released_library() -> None:
+    version, _ = release_info(ROOT)
+    override = (ROOT / "requirements_test_override.txt").read_text(encoding="utf-8")
+
+    assert version is None or not re.search("^pywmswebcontrolpro", override, re.M)
 
 
 @pytest.mark.parametrize("version", ["1.2.3", "1.2.3pre1", "1.2.3rc1"])
