@@ -1,48 +1,92 @@
+---
+# Releases the newest version of CHANGELOG.md as soon as it is on master without a tag.
 name: Release
 
 on:
-  release:
-    types:
-      - published
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  check:
+    if: github.repository == 'zomtec/ha_wms_webcontrol_pro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.info.outputs.release }}
+      version: ${{ steps.info.outputs.version }}
+      prerelease: ${{ steps.info.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the version to release
+        id: info
+        run: |
+          python3 script/release_info.py --notes notes.md > info
+          cat info >> "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^version=//p' info)
+          library=$(sed -n 's/^library=//p' info)
+          if [ -n "$version" ] && ! git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+            # The tests of a release run against the released library, not its master.
+            if grep -q '^pywmswebcontrolpro' requirements_test_override.txt; then
+              echo "::error::requirements_test_override.txt still replaces the library"
+              exit 1
+            fi
+            curl -fsS -o /dev/null "https://pypi.org/pypi/pywmswebcontrolpro/$library/json"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing $version" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing to release" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.info.outputs.release == 'true'
+        with:
+          name: Notes
+          path: notes.md
+
+  validate:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/validate.yml
+
   release:
-    name: Release
+    needs: [check, validate]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Set manifest version
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          manifest_path = Path("custom_components/wms_webcontrol_pro/manifest.json")
-          manifest = json.loads(manifest_path.read_text())
-          manifest["version"] = os.environ["RELEASE_TAG"].removeprefix("v")
-          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-          PY
-
-      - name: Package integration
-        shell: bash
-        run: |
-          cd "${GITHUB_WORKSPACE}/custom_components/wms_webcontrol_pro"
-          zip -r "${GITHUB_WORKSPACE}/wms_webcontrol_pro.zip" .
-
-      - name: Upload ZIP to release
-        uses: softprops/action-gh-release@v3.0.4
+      - uses: actions/download-artifact@v8
         with:
-          files: ${{ github.workspace }}/wms_webcontrol_pro.zip
-          fail_on_unmatched_files: true
+          name: Notes
+          path: ${{ runner.temp }}
+      - name: Package integration
+        working-directory: custom_components/wms_webcontrol_pro
+        run: zip -r "$RUNNER_TEMP/wms_webcontrol_pro.zip" .
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          gh release create "$VERSION" "$RUNNER_TEMP/wms_webcontrol_pro.zip" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --prerelease="$PRERELEASE"

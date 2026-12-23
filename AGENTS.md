@@ -70,6 +70,8 @@ python -m pytest
 
 ## Release
 
-`manifest.json` keeps `"version": "0.0.0"`. The release workflow writes the tag into it
-and attaches `wms_webcontrol_pro.zip` to the GitHub release. Publishing the library
-to PyPI and the integration to HACS is done by the owner.
+Merging a new version into the default branch releases it, see "Release" in
+`README.md`. That publishes the library to PyPI and the integration to HACS, so merge
+such a pull request only when the owner asked for the release. Do not create tags or
+releases by hand. Fix pull requests add their entry under `## Unreleased` and leave
+`version` in `manifest.json` alone.

@@ -1,6 +1,6 @@
 # Home Assistant 2026.12 for the tilt model, the test package still pins 2026.10. Install with uv: uv pip install -r requirements_test.txt
 # --override requirements_test_override.txt
-homeassistant==2026.12.0
+homeassistant==2026.12.3
 sqlalchemy==2.1.9
 # habluetooth 10 dropped util.recover_adapter, which mock_bluetooth_adapters of the test package 0.13.375 patches.
 # Remove once a test package release no longer patches it.
