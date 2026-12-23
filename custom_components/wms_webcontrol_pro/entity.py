@@ -122,11 +122,6 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
             configuration_url=f"http://{dest.host}/control",
         )
 
-    @property
-    def available(self) -> bool:
-        """Return if the destination is reachable."""
-        return super().available and self._dest.available
-
     @override
     async def async_update(self) -> None:
         """Ask for the status of the destination, for update_entity."""

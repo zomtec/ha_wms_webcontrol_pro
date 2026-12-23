@@ -46,6 +46,19 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem",
+        "state_attributes": {
+          "blocking": {
+            "name": "Blockiert"
+          },
+          "heartbeat_error": {
+            "name": "Lebenszeichen fehlt"
+          }
+        }
+      }
+    },
     "button": {
       "rotation-reset": {
         "name": "Lamellenbereich zurücksetzen"

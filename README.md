@@ -161,7 +161,7 @@ a load) is a device that is connected to it.
 | Light | Switchable lights and dimmers |
 | Switch | Loads |
 | Scene | Scenes of the gateway, attached to the device of their room, without a room to the gateway |
-| Binary sensor | Connectivity of the gateway |
+| Binary sensor | Connectivity of the gateway, problem of each destination |
 | Sensor | Polling statistics of the gateway and of each destination |
 
 An awning with a valance has two covers, one for each drive, the second one is named
@@ -179,6 +179,15 @@ The device of the gateway has three diagnostic entities:
 - *Poll success rate* is the share of the status requests of the last 24 hours that
   delivered data, over all destinations.
 - *Last successful poll* is the time of the last status request that delivered data.
+
+Each destination has a *Problem* sensor. It is on while the gateway reports a blocked
+drive or a heartbeat error for the component, the attributes `blocking` and
+`heartbeat_error` tell which one. It is unknown until the gateway reported one of them.
+The other entities of the component stay usable, commands such as *Stop* are sent as
+usual. A reported problem is checked again after 1, 5 and 15 minutes, then with the
+regular requests only. Status requests after commands count as these extra checks, so
+after some commands the end of a problem may only show with the next regular request,
+up to 30 minutes later.
 
 Each destination has its own *Poll success rate* and *Last successful poll*, and in
 addition *Last answer time*: the time the gateway took to answer the last status
@@ -459,7 +468,7 @@ example when the radio channel is busy, and is not sent again. For awnings read
 - **A cover shows the wrong position:** enter the travel times of the drive. The next status
   request corrects the position. A cover that moved on its own
   is asked again up to three times.
-- **A destination is unavailable:** the gateway reports a heartbeat error or a blocked
+- **A destination shows a problem:** the gateway reports a heartbeat error or a blocked
   drive for it, for example when the component is out of radio range. The diagnostics
   show how often each destination answered, was busy or failed, the sensors *Poll
   success rate* and *Last successful poll* of the device show it over time.
