@@ -251,8 +251,14 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @property
     @override
     def native_value(self) -> float | None:
-        """Return the current value."""
-        rotation = self._action.values.get("rotation")
+        """Return the rotation at the end of the movement, else the current one."""
+        if self._dest.hasAction(ACTION_DESC.SlatDrive):
+            model = self._dest.cover(ACTION_DESC.SlatDrive).model
+            rotation = model.pending_rotation
+            if rotation is None:
+                rotation = model.rotation
+        else:
+            rotation = self._dest.slat_rotation().rotation
         return None if rotation is None else float(rotation)
 
     @override
