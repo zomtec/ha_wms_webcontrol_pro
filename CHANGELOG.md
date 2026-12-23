@@ -43,6 +43,8 @@ Fixed:
   checked like any other. It needs the next release of `pywmswebcontrolpro`.
 - The calculated drive of a component whose cover entity is disabled did not end, so the
   regular status requests left it out.
+- A command that ended after the integration was unloaded still sent a status request to
+  the gateway.
 - *Raw rotation* of a slat blind kept the old value until a status arrived. It now shows
   the new slat angle right after a command from the number or the cover. During a
   movement it shows the angle at its end, the tilt of the cover the angle on the way.
