@@ -4,6 +4,10 @@
 
 Fixed:
 
+- The README example that was meant to retract an awning in wind called
+  `cover.close_cover`, which most likely extends it. Check automations that you built
+  from it. The example now raises a slat blind, and the README describes the direction
+  of awnings.
 - Turning on a dimmer with the lowest brightness (1 of 255) turned the light off. Every
   brightness now sends at least 1 %.
 - `homeassistant.update_entity` ran the next regular request, so it usually asked another
