@@ -18,6 +18,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.wms_webcontrol_pro.const import DOMAIN
+
 from .conftest import FakeGateway
 from .helpers import setup_config_entry
 
@@ -88,6 +90,7 @@ async def test_entities_of_one_destination_share_one_request(
     await _setup(hass, mock_config_entry)
     entity_ids = _entity_ids(hass, AWNING_ID)
     assert {entity_id.partition(".")[0] for entity_id in entity_ids} == {
+        "binary_sensor",
         "button",
         "cover",
         "number",
@@ -234,7 +237,9 @@ async def test_hub_entity_runs_the_next_regular_request(
 ) -> None:
     """An entity of the hub belongs to no destination."""
     await _setup(hass, mock_config_entry)
-    (connectivity,) = hass.states.async_entity_ids("binary_sensor")
+    connectivity = er.async_get(hass).async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{mock_config_entry.entry_id}-connectivity"
+    )
 
     requests = await _update(hass, gateway, connectivity)
 

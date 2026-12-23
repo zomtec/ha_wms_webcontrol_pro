@@ -46,6 +46,19 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem",
+        "state_attributes": {
+          "blocking": {
+            "name": "Blocked"
+          },
+          "heartbeat_error": {
+            "name": "Heartbeat error"
+          }
+        }
+      }
+    },
     "button": {
       "rotation-reset": {
         "name": "Reset rotation range"
