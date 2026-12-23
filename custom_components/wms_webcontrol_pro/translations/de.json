@@ -122,6 +122,19 @@
       }
     }
   },
+  "issues": {
+    "awning_direction": {
+      "title": "Offen und geschlossen sind bei Markisen vertauscht",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Offen und geschlossen sind bei Markisen vertauscht",
+            "description": "**{name}** hat mindestens eine Markise. Offen bedeutet jetzt ausgefahren und geschlossen eingefahren: *Abdeckung öffnen* fährt die Markise aus, *Abdeckung schließen* fährt sie ein, und Position 100 ist ganz ausgefahren.\n\n**Prüfe jetzt deine Automationen für Wind, Regen und Frost.** Eine Automation, die eine Markise mit *Abdeckung öffnen* eingefahren hat, fährt sie jetzt aus. Prüfe auch Szenen, Zielpositionen, Zustandsauslöser, Dashboards und Sprachbefehle und teste beide Richtungen an deiner Markise. Die Werte der Laufzeiten beim Öffnen und beim Schließen einer Markise haben die Plätze getauscht. Volants, Rollläden und Jalousien bleiben unverändert."
+          }
+        }
+      }
+    }
+  },
   "services": {
     "set_cover_position_and_tilt": {
       "name": "Position und Neigung setzen",

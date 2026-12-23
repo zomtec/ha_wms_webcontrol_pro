@@ -122,6 +122,19 @@
       }
     }
   },
+  "issues": {
+    "awning_direction": {
+      "title": "Open and closed are swapped for awnings",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Open and closed are swapped for awnings",
+            "description": "**{name}** has at least one awning. Open now means extended and closed means retracted: *Open cover* extends the awning, *Close cover* retracts it, and position 100 is fully extended.\n\n**Check your wind, rain and frost automations now.** An automation that retracted an awning with *Open cover* now extends it. Check scenes, target positions, state triggers, dashboards and voice commands too, and test both directions on your awning. The values of the opening and closing time of an awning have swapped places. Valances, roller shutters and blinds are not changed."
+          }
+        }
+      }
+    }
+  },
   "services": {
     "set_cover_position_and_tilt": {
       "name": "Set cover position and tilt",

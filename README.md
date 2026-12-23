@@ -191,15 +191,21 @@ attribute `position_source` shows where the position comes from (`measured`,
 Without travel times the target position is shown at once and checked later. Set the
 travel times for a smooth position display and for the opening and closing states.
 
-**Awnings:** for an awning, *open* (position 100) is the retracted awning and *closed*
-(position 0) the extended one. `cover.open_cover` retracts it, `cover.close_cover`
-extends it. This rests on the gateway counting a retracted awning as 0 %, as
+**Awnings:** for an awning, *open* (position 100) is the extended awning and *closed*
+(position 0) the retracted one. `cover.open_cover` extends it, `cover.close_cover`
+retracts it, and the position is the percentage of the gateway. Valances, roller
+shutters and blinds count the other way round, their position 100 is fully up. The
+gateway has one type for all awnings, so a vertical awning follows the same rule. This
+rests on the gateway counting a retracted awning as 0 %, as
 [reported by users](https://github.com/home-assistant/core/issues/197393) of the
-WebControl pro app. It has not been verified with this integration on an awning. Test
-both directions on your awning before you rely on an automation to protect it from wind
-or rain. The core integration `wmspro` is
-[changing to the opposite direction](https://github.com/home-assistant/core/pull/197432),
-so do not take over awning automations from it unchecked.
+WebControl pro app. No Warema document confirms it, and it has not been verified with
+this integration on an awning. Test both directions on your awning before you rely on
+an automation to protect it from wind or rain.
+
+Up to version 0.8.0 awnings were shown the other way round. An entry that was set up
+with such a version and has an awning gets a repair notice once. The core integration
+`wmspro` [changes to the same direction](https://github.com/home-assistant/core/pull/197432),
+versions of Home Assistant without that change still show awnings the other way round.
 
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
@@ -258,7 +264,8 @@ while they turn.
 Every drive action has two number entities, *Opening time* and *Closing time* (in the
 configuration category). They hold the time of a full drive in seconds, 0 means unknown.
 Measure the time of a full drive with a stopwatch and enter it. The values are stored by
-the library.
+the library. For an awning, *Opening time* is the time to extend it and *Closing time*
+the time to retract it.
 
 Slat drives with rotation also have *Slat turn time when opening* and *Slat turn time
 when closing*, the time in seconds the slats take for a full turn to the minimum and to

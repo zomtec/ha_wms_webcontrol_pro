@@ -35,6 +35,11 @@ TRAVEL_TIME_DRIVES: tuple[tuple[ACTION_DESC, str], ...] = (
     (ACTION_DESC.SlatDrive, ""),
 )
 
+OPPOSITE_DIRECTION = {
+    TravelDirection.OPEN: TravelDirection.CLOSE,
+    TravelDirection.CLOSE: TravelDirection.OPEN,
+}
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -94,6 +99,9 @@ class WebControlProTravelTime(WebControlProEntity, NumberEntity):
         self._attr_translation_key = f"{prefix}travel-time-{direction.value}"
         super().__init__(coordinator, dest, self._attr_translation_key)
         self._action = dest.action(drive)
+        # An awning opens towards 100 % of the hub, which the library calls close.
+        if drive == ACTION_DESC.AwningDrive:
+            direction = OPPOSITE_DIRECTION[direction]
         self._direction = direction
 
     @property

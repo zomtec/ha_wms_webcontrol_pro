@@ -27,6 +27,7 @@ from .conversion import (
     closed_tilts,
     open_tilt,
     percentage_from_position,
+    position_from_extension,
     position_from_percentage,
     rotation_to_tilt,
     tilt_angles,
@@ -241,11 +242,48 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
 
 
 class WebControlProAwning(WebControlProCover):
-    """Representation of a WMS based awning."""
+    """Representation of a WMS based awning.
+
+    Open means extended. The percentage of the hub says how far an awning is
+    extended, so opening it is the close command of the library.
+    """
 
     _attr_device_class = CoverDeviceClass.AWNING
     _attr_name = None
     _drive_action_desc = ACTION_DESC.AwningDrive
+
+    @property
+    @override
+    def current_cover_position(self) -> int | None:
+        """Return how far the awning is extended."""
+        return position_from_extension(self._model.percentage)
+
+    @property
+    @override
+    def is_opening(self) -> bool:
+        """Return if the awning is extending."""
+        return self._model.is_closing
+
+    @property
+    @override
+    def is_closing(self) -> bool:
+        """Return if the awning is retracting."""
+        return self._model.is_opening
+
+    @override
+    async def async_set_cover_position(self, **kwargs: Any) -> None:
+        """Extend the awning to a specific position."""
+        await self._async_run(self._cover.move(kwargs[ATTR_POSITION]))
+
+    @override
+    async def async_open_cover(self, **kwargs: Any) -> None:
+        """Extend the awning."""
+        await self._async_run(self._cover.close())
+
+    @override
+    async def async_close_cover(self, **kwargs: Any) -> None:
+        """Retract the awning."""
+        await self._async_run(self._cover.open())
 
 
 class WebControlProValance(WebControlProCover):

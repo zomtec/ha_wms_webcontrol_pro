@@ -3,10 +3,16 @@
 import shutil
 from pathlib import Path
 
+from homeassistant.components.cover import CoverDeviceClass
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.helpers.typing import ConfigType, Undefined
@@ -44,6 +50,34 @@ def _storage_dir(hass: HomeAssistant, entry: WebControlProConfigEntry) -> Path:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration."""
     async_setup_services(hass)
+    return True
+
+
+def _awning_issue_id(entry: WebControlProConfigEntry) -> str:
+    """Return the id of the repair issue about the direction of awnings."""
+    return f"awning_direction_{entry.entry_id}"
+
+
+async def async_migrate_entry(
+    hass: HomeAssistant, entry: WebControlProConfigEntry
+) -> bool:
+    """Tell the owner of an awning once that open and closed are swapped."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if any(e.original_device_class == CoverDeviceClass.AWNING for e in entities):
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                _awning_issue_id(entry),
+                is_fixable=True,
+                is_persistent=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="awning_direction",
+                translation_placeholders={"name": entry.title},
+            )
+        hass.config_entries.async_update_entry(entry, minor_version=2)
     return True
 
 
@@ -120,6 +154,7 @@ async def async_remove_entry(
     hass: HomeAssistant, entry: WebControlProConfigEntry
 ) -> None:
     """Remove the stored data of a config entry."""
+    ir.async_delete_issue(hass, DOMAIN, _awning_issue_id(entry))
     directory = _storage_dir(hass, entry)
     if await hass.async_add_executor_job(directory.is_dir):
         await hass.async_add_executor_job(shutil.rmtree, directory)

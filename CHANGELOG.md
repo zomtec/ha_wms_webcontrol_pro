@@ -2,12 +2,28 @@
 
 ## Unreleased
 
+**Breaking change: open and closed are swapped for awnings.** Open now means extended.
+Check your wind, rain and frost automations before you rely on them.
+
+Changed:
+
+- For awnings, `cover.open_cover` extends and `cover.close_cover` retracts, position 100
+  is fully extended, and *opening* and *closing* follow. This is the direction of the
+  core integration after
+  [home-assistant/core#197432](https://github.com/home-assistant/core/pull/197432). An
+  automation that retracted an awning with `cover.open_cover` now extends it. Check
+  scenes, target positions, state triggers, dashboards and voice commands as well.
+  Valances, roller shutters and blinds are unchanged.
+- *Opening time* of an awning is the time to extend and *Closing time* the time to
+  retract. The stored times stay correct, their values swap places between the two
+  entities.
+- Existing entries with an awning show a repair notice about this once. The config entry
+  moves to minor version 2.
+
 Fixed:
 
-- The README example that was meant to retract an awning in wind called
-  `cover.close_cover`, which most likely extends it. Check automations that you built
-  from it. The example now raises a slat blind, and the README describes the direction
-  of awnings.
+- The wind example of the README no longer retracts an awning with a command that, up
+  to version 0.8.0, most likely extended it. It now raises a slat blind.
 - Turning on a dimmer with the lowest brightness (1 of 255) turned the light off. Every
   brightness now sends at least 1 %.
 
