@@ -191,6 +191,16 @@ attribute `position_source` shows where the position comes from (`measured`,
 Without travel times the target position is shown at once and checked later. Set the
 travel times for a smooth position display and for the opening and closing states.
 
+**Awnings:** for an awning, *open* (position 100) is the retracted awning and *closed*
+(position 0) the extended one. `cover.open_cover` retracts it, `cover.close_cover`
+extends it. This rests on the gateway counting a retracted awning as 0 %, as
+[reported by users](https://github.com/home-assistant/core/issues/197393) of the
+WebControl pro app. It has not been verified with this integration on an awning. Test
+both directions on your awning before you rely on an automation to protect it from wind
+or rain. The core integration `wmspro` is
+[changing to the opposite direction](https://github.com/home-assistant/core/pull/197432),
+so do not take over awning automations from it unchecked.
+
 Covers with tilt (slat drive with rotation) support the tilt position. Tilt 100 is the
 minimum rotation and tilt 0 the maximum rotation, see [Slat rotation](#slat-rotation).
 Opening or closing such a cover also turns the slats to that end, like the WMS
@@ -356,7 +366,7 @@ actions:
       tilt_position: 30
 ```
 
-Retract an awning when the wind picks up:
+Raise a slat blind when the wind picks up, with your own wind sensor and limit:
 
 ```yaml
 triggers:
@@ -364,10 +374,14 @@ triggers:
     entity_id: sensor.wind_speed
     above: 40
 actions:
-  - action: cover.close_cover
+  - action: cover.open_cover
     target:
-      entity_id: cover.awning
+      entity_id: cover.living_room_blind
 ```
+
+This does not replace the wind protection of the Warema system: a command can fail, for
+example when the radio channel is busy, and is not sent again. For awnings read
+[Covers](#covers) first.
 
 ## Known limitations
 
