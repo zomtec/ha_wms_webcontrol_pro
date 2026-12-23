@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Awaitable, Callable, Iterable
+from typing import override
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -114,6 +115,12 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
     def available(self) -> bool:
         """Return if the destination is reachable."""
         return super().available and self._dest.available
+
+    @override
+    async def async_update(self) -> None:
+        """Ask for the status of the destination, for update_entity."""
+        if self.enabled:
+            await self.coordinator.async_update_destination(self._dest.id)
 
     async def _async_command[T](self, command: Awaitable[T]) -> T:
         """Send a command for the destination to the hub."""

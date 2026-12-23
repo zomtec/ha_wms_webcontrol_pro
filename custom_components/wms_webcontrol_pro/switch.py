@@ -15,7 +15,7 @@ from pywmswebcontrolpro.destination import Destination
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
 
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(

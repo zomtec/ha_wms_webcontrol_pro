@@ -1,5 +1,6 @@
 """Status polling of one WMS WebControl pro hub."""
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import timedelta
@@ -77,6 +78,8 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self.configuration_reads = 0
         self._pending: dict[tuple[int, str], CALLBACK_TYPE] = {}
         self._cancel_retry: CALLBACK_TYPE | None = None
+        # Running requests of update_entity, one per destination.
+        self._updates: dict[int, asyncio.Task[RefreshOutcome | None]] = {}
         # Monotonic time of the last request for each target, also a failed one.
         self._attempts: dict[PollTarget, float] = {}
         self.devices = HubDevices(hass, entry, hub)
@@ -329,6 +332,26 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self.data = {**(self.data or {}), dest_id: outcome}
         self.async_update_listeners()
         return outcome
+
+    async def async_update_destination(self, dest_id: int) -> None:
+        """Request the status now, calls during the request share it.
+
+        The library only shares a request that is not sent yet. While the hub
+        does not answer it is asked first, only a regular request brings the
+        entities back.
+        """
+        if not self.last_update_success:
+            await self.async_request_refresh()
+            return
+        if (task := self._updates.get(dest_id)) is None:
+            task = self._updates[dest_id] = self.config_entry.async_create_task(
+                self.hass,
+                self.async_refresh_destination(dest_id),
+                name=f"{DOMAIN} update {dest_id}",
+                eager_start=False,
+            )
+            task.add_done_callback(lambda _: self._updates.pop(dest_id, None))
+        await asyncio.shield(task)
 
     @callback
     def _async_schedule_retry(self) -> None:
