@@ -12,7 +12,6 @@ from homeassistant.components.cover import (
     CoverEntityFeature,
 )
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -199,46 +198,47 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     # --- Commands ---
 
     @callback
-    def _schedule_refresh(self, delay: float) -> None:
-        """Ask for the status of the destination once after a delay."""
-        self.coordinator.async_schedule_cover_refresh(self._dest.id, self._cover, delay)
-
-    async def _async_run(self, command: Awaitable[float]) -> None:
-        """Send a command through the library and follow the calculated drive.
-
-        The library returns the delay until the status shows the result.
-        """
-        try:
-            delay = await self._async_command(command)
-        except HomeAssistantError:
-            if not self._model.is_travelling:
-                self._schedule_refresh(self._model.settings.settle_unknown_travel)
-            raise
+    @override
+    def _async_write_command_state(self) -> None:
+        """Follow the calculated drive and write the state."""
         self._sync_ticker()
-        self._schedule_refresh(delay)
         self.async_write_ha_state()
+
+    async def _async_move(self, command: Awaitable[float]) -> None:
+        """Send a command that drives the cover."""
+        await self._async_command(
+            command, self._model.settings.settle_unknown_travel, self._cover
+        )
+
+    async def _async_turn(self, command: Awaitable[float]) -> None:
+        """Send a command that turns the slats."""
+        await self._async_command(
+            command, self._model.settings.settle_rotation, self._cover
+        )
 
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        await self._async_run(
+        await self._async_move(
             self._cover.move(percentage_from_position(kwargs[ATTR_POSITION]))
         )
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
-        await self._async_run(self._cover.open())
+        await self._async_move(self._cover.open())
 
     @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close the cover."""
-        await self._async_run(self._cover.close())
+        await self._async_move(self._cover.close())
 
     @override
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop the device if in motion."""
-        await self._async_run(self._cover.stop())
+        await self._async_command(
+            self._cover.stop(), self._model.settings.settle_after_stop, self._cover
+        )
 
 
 class WebControlProAwning(WebControlProCover):
@@ -273,17 +273,17 @@ class WebControlProAwning(WebControlProCover):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Extend the awning to a specific position."""
-        await self._async_run(self._cover.move(kwargs[ATTR_POSITION]))
+        await self._async_move(self._cover.move(kwargs[ATTR_POSITION]))
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Extend the awning."""
-        await self._async_run(self._cover.close())
+        await self._async_move(self._cover.close())
 
     @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Retract the awning."""
-        await self._async_run(self._cover.open())
+        await self._async_move(self._cover.open())
 
 
 class WebControlProValance(WebControlProCover):
@@ -368,19 +368,19 @@ class WebControlProSlatRotate(WebControlProSlat):
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Set the cover tilt position, a running drive continues."""
-        await self._async_run(
+        await self._async_turn(
             self._cover.set_rotation(self._rotation(kwargs[ATTR_TILT_POSITION]))
         )
 
     @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
         """Turn the slats to the open rotation of the library."""
-        await self._async_run(self._cover.open_slats())
+        await self._async_turn(self._cover.open_slats())
 
     @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
         """Turn the slats to the first closed rotation of the library."""
-        await self._async_run(self._cover.close_slats())
+        await self._async_turn(self._cover.close_slats())
 
     @override
     async def async_stop_cover_tilt(self, **kwargs: Any) -> None:
@@ -389,7 +389,7 @@ class WebControlProSlatRotate(WebControlProSlat):
 
     async def async_set_cover_position_and_tilt(self, **kwargs: Any) -> None:
         """Handle the service action call to set cover position and tilt."""
-        await self._async_run(
+        await self._async_move(
             self._cover.move(
                 percentage_from_position(kwargs[ATTR_POSITION]),
                 self._rotation(kwargs[ATTR_TILT_POSITION]),

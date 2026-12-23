@@ -1,7 +1,9 @@
 """Generic entity for the WMS WebControl pro integration."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable
+from time import monotonic
 from typing import override
 
 from homeassistant.core import callback
@@ -14,6 +16,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.exceptions import WebControlProCommandError, WebControlProError
 
@@ -41,6 +44,14 @@ async def async_send_command[T](name: str, command: Awaitable[T]) -> T:
             translation_key="command_failed",
             translation_placeholders={"name": name},
         ) from err
+
+
+def _drive_check_delay(cover: Cover) -> float | None:
+    """Return the delay to check a running drive, None if none is calculated."""
+    end = cover.model.movement_end
+    if end is None or (remaining := end - monotonic()) <= 0:
+        return None
+    return remaining + cover.model.settings.settle_after_travel
 
 
 @callback
@@ -122,9 +133,43 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
         if self.enabled:
             await self.coordinator.async_update_destination(self._dest.id)
 
-    async def _async_command[T](self, command: Awaitable[T]) -> T:
-        """Send a command for the destination to the hub."""
-        return await async_send_command(str(self._dest), command)
+    async def _async_command(
+        self,
+        command: Awaitable[float | None],
+        unconfirmed_delay: float,
+        cover: Cover | None = None,
+    ) -> None:
+        """Send a command, show the result and check it a moment later.
+
+        The command returns the delay until the status shows its result, None
+        if there is nothing to check. A command that failed or was cancelled
+        may have reached the hub and has replaced a waiting status request, so
+        it is checked after unconfirmed_delay, or after the drive of the cover.
+        """
+        try:
+            delay = await async_send_command(str(self._dest), command)
+        except HomeAssistantError, asyncio.CancelledError:
+            if cover is not None:
+                unconfirmed_delay = _drive_check_delay(cover) or unconfirmed_delay
+            self._async_after_command(unconfirmed_delay, cover)
+            raise
+        self._async_after_command(delay, cover)
+
+    @callback
+    def _async_after_command(self, delay: float | None, cover: Cover | None) -> None:
+        """Write the state and plan the status request."""
+        self._async_write_command_state()
+        if delay is None:
+            return
+        if cover is None:
+            self.coordinator.async_schedule_refresh(self._dest.id, delay)
+        else:
+            self.coordinator.async_schedule_cover_refresh(self._dest.id, cover, delay)
+
+    @callback
+    def _async_write_command_state(self) -> None:
+        """Write what a command changed in the library."""
+        self.async_write_ha_state()
 
 
 class WebControlProHubEntity(CoordinatorEntity[WebControlProCoordinator]):

@@ -1,6 +1,5 @@
 """Lights of the WMS WebControl pro integration."""
 
-from collections.abc import Awaitable
 from typing import Any, override
 
 from homeassistant.components.light import LightEntity
@@ -13,6 +12,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.destination import Destination
+from pywmswebcontrolpro.switching import SETTLE_AFTER_SWITCH
 
 from .const import BRIGHTNESS_SCALE
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
@@ -61,21 +61,15 @@ class WebControlProLight(WebControlProEntity, LightEntity):
         """Return true if light is on."""
         return self._light.is_on
 
-    async def _async_run(self, command: Awaitable[float]) -> None:
-        """Send a command, show the result and check it a moment later."""
-        delay = await self._async_command(command)
-        self.coordinator.async_schedule_refresh(self._dest.id, delay)
-        self.async_write_ha_state()
-
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on."""
-        await self._async_run(self._light.turn_on())
+        await self._async_command(self._light.turn_on(), SETTLE_AFTER_SWITCH)
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off."""
-        await self._async_run(self._light.turn_off())
+        await self._async_command(self._light.turn_off(), SETTLE_AFTER_SWITCH)
 
 
 class WebControlProDimmer(WebControlProLight):
@@ -102,4 +96,6 @@ class WebControlProDimmer(WebControlProLight):
         # the shown brightness again does not move the dimmer.
         brightness = brightness_to_value(BRIGHTNESS_SCALE, kwargs[ATTR_BRIGHTNESS])
         percentage = max(1, round(brightness))
-        await self._async_run(self._light.set_brightness(percentage))
+        await self._async_command(
+            self._light.set_brightness(percentage), SETTLE_AFTER_SWITCH
+        )

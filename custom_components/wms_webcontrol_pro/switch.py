@@ -1,6 +1,5 @@
 """Switches of the WMS WebControl pro integration."""
 
-from collections.abc import Awaitable
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity
@@ -11,6 +10,7 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
 from pywmswebcontrolpro.destination import Destination
+from pywmswebcontrolpro.switching import SETTLE_AFTER_SWITCH
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
@@ -54,18 +54,12 @@ class WebControlProSwitch(WebControlProEntity, SwitchEntity):
         """Return true if switch is on."""
         return self._load.is_on
 
-    async def _async_run(self, command: Awaitable[float]) -> None:
-        """Send a command, show the result and check it a moment later."""
-        delay = await self._async_command(command)
-        self.coordinator.async_schedule_refresh(self._dest.id, delay)
-        self.async_write_ha_state()
-
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on."""
-        await self._async_run(self._load.turn_on())
+        await self._async_command(self._load.turn_on(), SETTLE_AFTER_SWITCH)
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off."""
-        await self._async_run(self._load.turn_off())
+        await self._async_command(self._load.turn_off(), SETTLE_AFTER_SWITCH)

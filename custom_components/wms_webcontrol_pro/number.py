@@ -8,7 +8,7 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.const import EntityCategory, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from pywmswebcontrolpro.const import (
@@ -16,6 +16,7 @@ from pywmswebcontrolpro.const import (
 )
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.settings import TravelDirection
+from pywmswebcontrolpro.slat_rotation import SETTLE_AFTER_ROTATION
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 from .entity import WebControlProEntity, async_setup_destination_entities
@@ -259,16 +260,20 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
         """Send the rotation and check the result later."""
         if not self._dest.hasAction(ACTION_DESC.SlatDrive):
             slats = self._dest.slat_rotation()
-            delay = await self._async_command(slats.set_rotation(value))
-            self.coordinator.async_update_listeners()
-            self.coordinator.async_schedule_refresh(self._dest.id, delay)
+            await self._async_command(slats.set_rotation(value), SETTLE_AFTER_ROTATION)
             return
         # Through the cover commands of the library, so a running drive goes on
         # and the cover shows the new tilt.
         cover = self._dest.cover(ACTION_DESC.SlatDrive)
-        delay = await self._async_command(cover.set_rotation(value))
+        await self._async_command(
+            cover.set_rotation(value), cover.model.settings.settle_rotation, cover
+        )
+
+    @callback
+    @override
+    def _async_write_command_state(self) -> None:
+        """Write all entities, the cover shows the rotation as well."""
         self.coordinator.async_update_listeners()
-        self.coordinator.async_schedule_cover_refresh(self._dest.id, cover, delay)
 
 
 class WebControlProSlatRotationRaw(WebControlProSlatRotation):
