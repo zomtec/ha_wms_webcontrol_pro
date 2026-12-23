@@ -278,7 +278,15 @@ async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     dest["actions"] = [
         a for a in dest["actions"] if a["actionDescription"] != ACTION_DESC.SlatDrive
     ]
+    mock_config_entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        NUMBER_DOMAIN,
+        "wms_webcontrol_pro",
+        f"{SLAT_ID}-rotation-raw",
+        config_entry=mock_config_entry,
+    )
     assert await setup_config_entry(hass, mock_config_entry)
+    raw = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation-raw")
     rotation = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation")
     gateway.commands.clear()
 
@@ -292,6 +300,7 @@ async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     (command,) = gateway.commands_named("action")
     assert [a["parameters"] for a in command["actions"]] == [{"rotation": 21}]
     assert float(hass.states.get(rotation).state) == 21
+    assert float(hass.states.get(raw).state) == 21
     async_fire_time_changed(
         hass, dt_util.utcnow() + timedelta(seconds=SETTLE_ROTATION - 1)
     )

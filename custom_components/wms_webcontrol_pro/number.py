@@ -8,7 +8,7 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.const import EntityCategory, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from pywmswebcontrolpro.const import (
@@ -16,13 +16,10 @@ from pywmswebcontrolpro.const import (
 )
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.settings import TravelDirection
+from pywmswebcontrolpro.slat_rotation import SETTLE_AFTER_ROTATION
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import (
-    WebControlProEntity,
-    WebControlProModelEntity,
-    async_setup_destination_entities,
-)
+from .entity import WebControlProEntity, async_setup_destination_entities
 
 PARALLEL_UPDATES = 0
 
@@ -227,7 +224,7 @@ class WebControlProSlatRangeMax(WebControlProSlatRange):
         self.coordinator.async_update_listeners()
 
 
-class WebControlProSlatRotation(WebControlProModelEntity, NumberEntity):
+class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     """Representation of the WMS based slat-rotation for a slat-based cover."""
 
     _attr_translation_key = "rotation"
@@ -238,8 +235,6 @@ class WebControlProSlatRotation(WebControlProModelEntity, NumberEntity):
         """Initialize the rotation."""
         super().__init__(coordinator, dest, self.translation_key)
         self._action = dest.action(ACTION_DESC.SlatRotate)
-        if dest.hasAction(ACTION_DESC.SlatDrive):
-            self._cover = dest.cover(ACTION_DESC.SlatDrive)
 
     @property
     @override
@@ -256,34 +251,35 @@ class WebControlProSlatRotation(WebControlProModelEntity, NumberEntity):
     @property
     @override
     def native_value(self) -> float | None:
-        """Return the current value."""
-        if self._cover is not None:
-            # The model of the cover, the same the tilt comes from.
-            rotation = self._cover.model.rotation
+        """Return the rotation at the end of the movement, else the current one."""
+        if self._dest.hasAction(ACTION_DESC.SlatDrive):
+            model = self._dest.cover(ACTION_DESC.SlatDrive).model
+            rotation = model.pending_rotation
+            if rotation is None:
+                rotation = model.rotation
         else:
             rotation = self._dest.slat_rotation().rotation
         return None if rotation is None else float(rotation)
-
-    @override
-    def _model_state(self) -> object:
-        """Return the calculated rotation."""
-        return self.native_value
 
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Send the rotation and check the result later."""
         if not self._dest.hasAction(ACTION_DESC.SlatDrive):
             slats = self._dest.slat_rotation()
-            delay = await self._async_command(slats.set_rotation(value))
-            self.coordinator.async_update_listeners()
-            self.coordinator.async_schedule_refresh(self._dest.id, delay)
+            await self._async_command(slats.set_rotation(value), SETTLE_AFTER_ROTATION)
             return
         # Through the cover commands of the library, so a running drive goes on
         # and the cover shows the new tilt.
         cover = self._dest.cover(ACTION_DESC.SlatDrive)
-        delay = await self._async_command(cover.set_rotation(value))
+        await self._async_command(
+            cover.set_rotation(value), cover.model.settings.settle_rotation, cover
+        )
+
+    @callback
+    @override
+    def _async_write_command_state(self) -> None:
+        """Write all entities, the cover shows the rotation as well."""
         self.coordinator.async_update_listeners()
-        self.coordinator.async_schedule_cover_refresh(self._dest.id, cover, delay)
 
 
 class WebControlProSlatRotationRaw(WebControlProSlatRotation):

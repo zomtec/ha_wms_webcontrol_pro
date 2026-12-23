@@ -1,10 +1,12 @@
 """Scenes of the WMS WebControl pro integration."""
 
+import asyncio
 from typing import Any, override
 
 from homeassistant.components.scene import Scene
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import (
     DeviceInfo,
@@ -12,7 +14,7 @@ from homeassistant.helpers.device_registry import (
 )
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from pywmswebcontrolpro.scene import Scene as WMS_Scene
+from pywmswebcontrolpro.scene import SETTLE_AFTER_SCENE, Scene as WMS_Scene
 
 from .const import ATTRIBUTION, DOMAIN, MANUFACTURER
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
@@ -108,5 +110,11 @@ class WebControlProScene(Scene):
     @override
     async def async_activate(self, **kwargs: Any) -> None:
         """Activate the scene and ask every destination for its state later."""
-        delay = await async_send_command(self._scene.name, self._scene.execute())
+        try:
+            delay = await async_send_command(self._scene.name, self._scene.execute())
+        except HomeAssistantError, asyncio.CancelledError:
+            self._coordinator.async_schedule_refresh_all(
+                SETTLE_AFTER_SCENE, REFRESH_KEY
+            )
+            raise
         self._coordinator.async_schedule_refresh_all(delay, REFRESH_KEY)

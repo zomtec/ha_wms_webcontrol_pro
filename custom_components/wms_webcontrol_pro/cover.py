@@ -1,6 +1,7 @@
 """Covers of the WMS WebControl pro integration."""
 
 from collections.abc import Awaitable
+from datetime import datetime
 from typing import Any, override
 
 from homeassistant.components.cover import (
@@ -10,18 +11,17 @@ from homeassistant.components.cover import (
     CoverEntity,
     CoverEntityFeature,
 )
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
-from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.travel import CoverModel
 
-from .const import ATTR_POSITION_SOURCE
+from .const import ATTR_POSITION_SOURCE, TRAVEL_UPDATE_INTERVAL
 from .conversion import (
     closed_tilts,
     open_tilt,
@@ -33,7 +33,7 @@ from .conversion import (
     tilt_to_rotation,
 )
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import WebControlProModelEntity, async_setup_destination_entities
+from .entity import WebControlProEntity, async_setup_destination_entities
 
 # The library sends the commands one after the other. Without a limit here,
 # the tilt of a scene reaches the library right after the drive of its own
@@ -87,7 +87,7 @@ def _entities(
     return entities
 
 
-class WebControlProCover(WebControlProModelEntity, CoverEntity):
+class WebControlProCover(WebControlProEntity, CoverEntity):
     """Base representation of a WMS based cover.
 
     The library keeps the movement model of the drive action in the values of
@@ -95,7 +95,6 @@ class WebControlProCover(WebControlProModelEntity, CoverEntity):
     converts its position and tilt, sends the commands and shows the model.
     """
 
-    _cover: Cover
     _drive_action_desc: ACTION_DESC
     # Tells a second cover of a destination apart in the unique id.
     _unique_key: str | None = None
@@ -111,15 +110,19 @@ class WebControlProCover(WebControlProModelEntity, CoverEntity):
         self._cover = dest.cover(self._drive_action_desc)
         self._action = self._cover.drive
         self._model: CoverModel = self._cover.model
+        self._unsub_tick: CALLBACK_TYPE | None = None
         if not self._cover.can_stop:
             self._attr_supported_features &= ~STOP_FEATURES
 
-    # --- State ---
+    # --- Lifecycle ---
 
     @override
-    def _model_state(self) -> object:
-        """Return the calculated position and tilt."""
-        return (self.current_cover_position, self.current_cover_tilt_position)
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the position updates."""
+        await super().async_will_remove_from_hass()
+        self._stop_ticker()
+
+    # --- State ---
 
     @property
     @override
@@ -155,49 +158,86 @@ class WebControlProCover(WebControlProModelEntity, CoverEntity):
         """Return if the cover is closing."""
         return self._model.is_closing
 
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        """Follow a drive that a status shows and write the state."""
+        self._sync_ticker()
+        super()._handle_coordinator_update()
+
+    # --- Position updates during a drive ---
+
+    @callback
+    def _stop_ticker(self) -> None:
+        """Stop the position updates."""
+        if self._unsub_tick is not None:
+            self._unsub_tick()
+            self._unsub_tick = None
+
+    @callback
+    def _sync_ticker(self) -> None:
+        """Run the position updates only while a drive is calculated."""
+        if self._model.is_travelling and self._unsub_tick is None:
+            self._unsub_tick = async_track_time_interval(
+                self.hass, self._tick, TRAVEL_UPDATE_INTERVAL
+            )
+        elif not self._model.is_travelling:
+            self._stop_ticker()
+
+    @callback
+    def _tick(self, _now: datetime) -> None:
+        """Write the calculated position and tilt if they changed."""
+        before = (self.current_cover_position, self.current_cover_tilt_position)
+        finished = self._cover.advance()
+        self._sync_ticker()
+        after = (self.current_cover_position, self.current_cover_tilt_position)
+        # A stop of the other drive of the destination ends the drive as well.
+        if finished or after != before or self._unsub_tick is None:
+            self.async_write_ha_state()
+
     # --- Commands ---
 
     @callback
-    def _schedule_refresh(self, delay: float) -> None:
-        """Ask for the status of the destination once after a delay."""
-        self.coordinator.async_schedule_cover_refresh(self._dest.id, self._cover, delay)
-
-    async def _async_run(self, command: Awaitable[float]) -> None:
-        """Send a command through the library and follow the calculated drive.
-
-        The library returns the delay until the status shows the result.
-        """
-        try:
-            delay = await self._async_command(command)
-        except HomeAssistantError:
-            if not self._model.is_travelling:
-                self._schedule_refresh(self._model.settings.settle_unknown_travel)
-            raise
-        self._schedule_refresh(delay)
-        # The numbers of the destination show the same model.
+    @override
+    def _async_write_command_state(self) -> None:
+        """Write all entities, the raw rotation shows the same model."""
         self.coordinator.async_update_listeners()
+
+    async def _async_move(self, command: Awaitable[float]) -> None:
+        """Send a command that drives the cover."""
+        await self._async_command(
+            command, self._model.settings.settle_unknown_travel, self._cover
+        )
+
+    async def _async_turn(self, command: Awaitable[float]) -> None:
+        """Send a command that turns the slats."""
+        await self._async_command(
+            command, self._model.settings.settle_rotation, self._cover
+        )
 
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        await self._async_run(
+        await self._async_move(
             self._cover.move(percentage_from_position(kwargs[ATTR_POSITION]))
         )
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
-        await self._async_run(self._cover.open())
+        await self._async_move(self._cover.open())
 
     @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close the cover."""
-        await self._async_run(self._cover.close())
+        await self._async_move(self._cover.close())
 
     @override
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop the device if in motion."""
-        await self._async_run(self._cover.stop())
+        await self._async_command(
+            self._cover.stop(), self._model.settings.settle_after_stop, self._cover
+        )
 
 
 class WebControlProAwning(WebControlProCover):
@@ -232,17 +272,17 @@ class WebControlProAwning(WebControlProCover):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Extend the awning to a specific position."""
-        await self._async_run(self._cover.move(kwargs[ATTR_POSITION]))
+        await self._async_move(self._cover.move(kwargs[ATTR_POSITION]))
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Extend the awning."""
-        await self._async_run(self._cover.close())
+        await self._async_move(self._cover.close())
 
     @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Retract the awning."""
-        await self._async_run(self._cover.open())
+        await self._async_move(self._cover.open())
 
 
 class WebControlProValance(WebControlProCover):
@@ -327,19 +367,19 @@ class WebControlProSlatRotate(WebControlProSlat):
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Set the cover tilt position, a running drive continues."""
-        await self._async_run(
+        await self._async_turn(
             self._cover.set_rotation(self._rotation(kwargs[ATTR_TILT_POSITION]))
         )
 
     @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
         """Turn the slats to the open rotation of the library."""
-        await self._async_run(self._cover.open_slats())
+        await self._async_turn(self._cover.open_slats())
 
     @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
         """Turn the slats to the first closed rotation of the library."""
-        await self._async_run(self._cover.close_slats())
+        await self._async_turn(self._cover.close_slats())
 
     @override
     async def async_stop_cover_tilt(self, **kwargs: Any) -> None:
@@ -348,7 +388,7 @@ class WebControlProSlatRotate(WebControlProSlat):
 
     async def async_set_cover_position_and_tilt(self, **kwargs: Any) -> None:
         """Handle the service action call to set cover position and tilt."""
-        await self._async_run(
+        await self._async_move(
             self._cover.move(
                 percentage_from_position(kwargs[ATTR_POSITION]),
                 self._rotation(kwargs[ATTR_TILT_POSITION]),

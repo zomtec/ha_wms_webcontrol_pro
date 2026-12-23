@@ -308,7 +308,9 @@ The workaround ends by itself when a firmware reports other limits, and will the
 removed from the library.
 
 *Raw rotation* is a diagnostic value with the limits of the gateway and disabled by
-default, enable it in the entity settings if you need it.
+default, enable it in the entity settings if you need it. During a movement of a slat
+drive it shows the slat angle at the end of the movement, while the tilt of the cover
+shows the angle on the way.
 
 ## Actions
 
@@ -349,6 +351,10 @@ each get their own request after a command; a deviation of either is asked again
 one request for both. A new command replaces a pending repeated request. The library
 takes the status over itself, so the position stays current also while a cover entity
 is disabled.
+
+The status is also asked after a command that failed or that Home Assistant cancelled,
+for example when a script is stopped, because the gateway may still have run it. After a
+failed or cancelled scene every component is asked, as after a successful one.
 
 The action `homeassistant.update_entity` asks for the status right away. Use it to get
 the state after an operation with a wall transmitter or the WMS app, for example in an
