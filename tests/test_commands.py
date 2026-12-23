@@ -112,6 +112,14 @@ COMMANDS = {
         [SLAT_ID],
         {ATTR_TILT_POSITION: 30},
     ),
+    "awning_open": Command(
+        AWNING_SETUP,
+        COVER_DOMAIN,
+        str(AWNING_ID),
+        SERVICE_OPEN_COVER,
+        SETTINGS.settle_unknown_travel,
+        [AWNING_ID],
+    ),
     "valance_open": Command(
         AWNING_SETUP,
         COVER_DOMAIN,

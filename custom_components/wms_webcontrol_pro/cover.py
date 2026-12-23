@@ -273,17 +273,17 @@ class WebControlProAwning(WebControlProCover):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Extend the awning to a specific position."""
-        await self._async_run(self._cover.move(kwargs[ATTR_POSITION]))
+        await self._async_move(self._cover.move(kwargs[ATTR_POSITION]))
 
     @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Extend the awning."""
-        await self._async_run(self._cover.close())
+        await self._async_move(self._cover.close())
 
     @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Retract the awning."""
-        await self._async_run(self._cover.open())
+        await self._async_move(self._cover.open())
 
 
 class WebControlProValance(WebControlProCover):
