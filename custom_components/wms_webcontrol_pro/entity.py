@@ -1,7 +1,12 @@
 """Generic entity for the WMS WebControl pro integration."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
+from itertools import count
+from typing import override
+from weakref import WeakKeyDictionary
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -20,6 +25,20 @@ from .const import ATTRIBUTION, DOMAIN, MANUFACTURER
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+# Orders the calls of update_entity and the ends of the requests they started.
+_SEQUENCE = count(1)
+
+
+@dataclass
+class _StatusUpdate:
+    """Status request that update_entity started for a destination."""
+
+    task: asyncio.Task[object]
+    finished: int | None = None
+
+
+_STATUS_UPDATES: WeakKeyDictionary[Destination, _StatusUpdate] = WeakKeyDictionary()
 
 
 async def async_send_command[T](name: str, command: Awaitable[T]) -> T:
@@ -82,6 +101,7 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
+    _update_asked = 0
 
     def __init__(
         self,
@@ -114,6 +134,47 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
     def available(self) -> bool:
         """Return if the destination is reachable."""
         return super().available and self._dest.available
+
+    @override
+    async def async_device_update(self, warning: bool = True) -> None:
+        """Note when the update was asked, before the platform may delay it."""
+        self._update_asked = next(_SEQUENCE)
+        await super().async_device_update(warning)
+
+    @override
+    async def async_update(self) -> None:
+        """Ask for the status of the destination, for update_entity.
+
+        One request answers all entities of the destination that were asked
+        before it ended. The library alone only shares a request that is not
+        sent yet, and a platform with PARALLEL_UPDATES runs them one by one.
+        """
+        if not self.enabled:
+            return
+        update = _STATUS_UPDATES.get(self._dest)
+        if update is None or (
+            update.finished is not None and update.finished < self._update_asked
+        ):
+            update = self._async_start_status_update()
+        await asyncio.shield(update.task)
+
+    @callback
+    def _async_start_status_update(self) -> _StatusUpdate:
+        """Request the status and remember the request for the other entities."""
+        task = self.coordinator.config_entry.async_create_task(
+            self.hass,
+            self.coordinator.async_refresh_destination(self._dest.id),
+            name=f"{DOMAIN} update {self._dest.id}",
+            eager_start=False,
+        )
+        update = _STATUS_UPDATES[self._dest] = _StatusUpdate(task)
+
+        @callback
+        def _finished(_task: asyncio.Task[object]) -> None:
+            update.finished = next(_SEQUENCE)
+
+        task.add_done_callback(_finished)
+        return update
 
     async def _async_command[T](self, command: Awaitable[T]) -> T:
         """Send a command for the destination to the hub."""

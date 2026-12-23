@@ -323,6 +323,25 @@ one request for both. A new command replaces a pending repeated request. The lib
 takes the status over itself, so the position stays current also while a cover entity
 is disabled.
 
+The action `homeassistant.update_entity` asks for the status right away. Use it to get
+the state after an operation with a wall transmitter or the WMS app, for example in an
+automation:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "08:00:00"
+actions:
+  - action: homeassistant.update_entity
+    target:
+      entity_id: cover.living_room_blind
+```
+
+Every call costs radio time, so do not call it in a short cycle. An entity of a
+component asks that component, several entities of one component in one call send one
+request. If the radio channel is busy, nothing is reported and the known state stays.
+An entity of the gateway runs the next regular request instead, a scene sends nothing.
+
 The gateway does not tell which components a scene moves or for how long. Two minutes
 after a scene every destination is asked once.
 
@@ -373,7 +392,8 @@ actions:
 
 - The gateway reports no position while a drive is running. Changes that are made
   outside Home Assistant, for example with a wall transmitter, are noticed with the
-  next status request, the regular request is made every 30 minutes.
+  next status request, the regular request is made every 30 minutes. See
+  [Data updates](#data-updates) for how to ask at once.
 - The radio channel can be busy. The integration then skips the request instead of
   repeating it, the position is checked again after the next command or the next
   regular request.
