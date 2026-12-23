@@ -78,6 +78,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self.configuration_reads = 0
         self._pending: dict[tuple[int, str], CALLBACK_TYPE] = {}
         self._cancel_retry: CALLBACK_TYPE | None = None
+        self._stopped = False
         # Running requests of update_entity, one per destination.
         self._updates: dict[int, asyncio.Task[RefreshOutcome | None]] = {}
         # Monotonic time of the last request for each target, also a failed one.
@@ -270,8 +271,11 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         A pending request with the same key is replaced. Two drives of one
         destination use their own key, so each of them gets its request. A
         request after a command also replaces a pending follow-up request, the
-        command starts a new series of them in the library.
+        command starts a new series of them in the library. Nothing is planned
+        after async_stop, a command can end after the entry is unloaded.
         """
+        if self._stopped:
+            return
         self.async_cancel_refresh(dest_id, key)
         if key != FOLLOW_UP_KEY:
             self.async_cancel_refresh(dest_id, FOLLOW_UP_KEY)
@@ -385,7 +389,8 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
 
     @callback
     def async_stop(self) -> None:
-        """Cancel all pending requests."""
+        """Cancel all pending requests and plan no new ones."""
+        self._stopped = True
         self._async_cancel_retry()
         for dest_id in {pending_id for pending_id, _ in self._pending}:
             self.async_cancel_refresh(dest_id)

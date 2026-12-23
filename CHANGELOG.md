@@ -38,6 +38,8 @@ Fixed:
   checked like any other. It needs the next release of `pywmswebcontrolpro`.
 - The calculated drive of a component whose cover entity is disabled did not end, so the
   regular status requests left it out.
+- A command that ended after the integration was unloaded still sent a status request to
+  the gateway.
 
 ## 0.8.0
 

@@ -52,7 +52,7 @@ from pywmswebcontrolpro.switching import SETTLE_AFTER_SWITCH
 from pywmswebcontrolpro.travel import TravelSettings
 
 from .conftest import FakeGateway
-from .helpers import fire_regular_polls, setup_config_entry
+from .helpers import fire_regular_polls, setup_config_entry, unload_config_entry
 
 ROLLER_ID = 18894
 SLAT_ID = 413716
@@ -300,6 +300,26 @@ async def test_cancelled_command_is_checked(
 
     assert await _requests_after(hass, gateway, 1) == []
     assert await _requests_after(hass, gateway, command.delay + 1) == command.checked
+
+
+@PARAMETRIZE_COMMANDS
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_command_that_ends_after_the_unload_is_not_checked(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    command: Command,
+) -> None:
+    """No request goes to the hub after the entry is unloaded."""
+    entity_id = await _setup(hass, mock_config_entry, gateway, command)
+    gateway.action_delay = 0.05
+    task = hass.async_create_task(_call(hass, command, entity_id))
+    await gateway.action_requested.wait()
+
+    assert await unload_config_entry(hass, mock_config_entry)
+    await task
+
+    assert await _requests_after(hass, gateway, command.delay + 1) == []
 
 
 async def _with_travel_times(config_entry: MockConfigEntry, dest_id: int) -> None:

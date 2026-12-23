@@ -111,6 +111,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         self._action = self._cover.drive
         self._model: CoverModel = self._cover.model
         self._unsub_tick: CALLBACK_TYPE | None = None
+        self._removed = False
         if not self._cover.can_stop:
             self._attr_supported_features &= ~STOP_FEATURES
 
@@ -120,6 +121,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     async def async_will_remove_from_hass(self) -> None:
         """Stop the position updates."""
         await super().async_will_remove_from_hass()
+        self._removed = True
         self._stop_ticker()
 
     # --- State ---
@@ -177,6 +179,9 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @callback
     def _sync_ticker(self) -> None:
         """Run the position updates only while a drive is calculated."""
+        # A command can end after the entity is removed.
+        if self._removed:
+            return
         if self._model.is_travelling and self._unsub_tick is None:
             self._unsub_tick = async_track_time_interval(
                 self.hass, self._tick, TRAVEL_UPDATE_INTERVAL
