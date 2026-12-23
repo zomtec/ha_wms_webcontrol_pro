@@ -117,7 +117,7 @@ async def _call(hass: HomeAssistant, service: str, entity_id: str, **data: Any) 
     ("gateway", "entity_id", "state", "position"),
     [
         (ROLLER_SETUP, ROLLER, "closed", 0),
-        (AWNING_SETUP, AWNING, "closed", 0),
+        (AWNING_SETUP, AWNING, "open", 100),
         (AWNING_SETUP, VALANCE, "closed", 0),
         (SLAT_SETUP, SLAT, "closed", 0),
     ],
@@ -746,7 +746,7 @@ async def test_awning_and_valance_each_get_their_status_request(
     await valance.set_travel_time(TravelDirection.OPEN, 10)
     gateway.commands.clear()
 
-    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    await _call(hass, SERVICE_CLOSE_COVER, AWNING)
     await _call(hass, SERVICE_OPEN_COVER, VALANCE)
 
     # The valance is asked after its drive, the awning is still moving.
@@ -754,14 +754,14 @@ async def test_awning_and_valance_each_get_their_status_request(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=13))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(gateway.commands_named("getStatus")) == 1
-    assert hass.states.get(AWNING).state == "opening"
+    assert hass.states.get(AWNING).state == "closing"
 
-    # The hub still reports the awning closed after its calculated drive.
+    # The hub still reports the awning extended after its calculated drive.
     clock.now += 50
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=63))
     await hass.async_block_till_done(wait_background_tasks=True)
     cover = hass.states.get(AWNING)
-    assert cover.state == "closed"
+    assert cover.state == "open"
     assert cover.attributes[ATTR_POSITION_SOURCE] == "measured"
 
 
@@ -785,7 +785,7 @@ async def test_valance_command_sends_the_running_awning_drive_again(
     """The library assumes that the hub runs only the last command of a destination."""
     assert await setup_config_entry(hass, mock_config_entry)
     dest = await _awning_with_travel_times(mock_config_entry)
-    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    await _call(hass, SERVICE_CLOSE_COVER, AWNING)
     gateway.commands.clear()
 
     await _call(hass, SERVICE_OPEN_COVER, VALANCE)
@@ -803,7 +803,7 @@ async def test_valance_command_sends_the_running_awning_drive_again(
             "parameters": {"percentage": 0},
         },
     ]
-    assert hass.states.get(AWNING).state == "opening"
+    assert hass.states.get(AWNING).state == "closing"
 
 
 @pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
@@ -816,7 +816,7 @@ async def test_stop_of_the_valance_stops_the_awning(
     """The stop of the destination stops both drives, shown before the next poll."""
     assert await setup_config_entry(hass, mock_config_entry)
     await _awning_with_travel_times(mock_config_entry)
-    await _call(hass, SERVICE_OPEN_COVER, AWNING)
+    await _call(hass, SERVICE_CLOSE_COVER, AWNING)
     await _call(hass, SERVICE_OPEN_COVER, VALANCE)
     clock.now += 6
     gateway.commands.clear()
@@ -829,7 +829,7 @@ async def test_stop_of_the_valance_stops_the_awning(
     assert gateway.commands_named("getStatus") == []
     awning = hass.states.get(AWNING)
     assert awning.state == "open"
-    assert awning.attributes[ATTR_CURRENT_POSITION] == 10
+    assert awning.attributes[ATTR_CURRENT_POSITION] == 90
     assert hass.states.get(VALANCE).state == "open"
 
 
@@ -1258,3 +1258,98 @@ async def test_rotation_number_and_cover_share_their_status_request(
     assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
         [SLAT_ID]
     ]
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("entity_id", "service", "data", "percentage"),
+    [
+        (AWNING, SERVICE_OPEN_COVER, {}, 100),
+        (AWNING, SERVICE_CLOSE_COVER, {}, 0),
+        (AWNING, SERVICE_SET_COVER_POSITION, {ATTR_POSITION: 30}, 30),
+        (VALANCE, SERVICE_OPEN_COVER, {}, 0),
+        (VALANCE, SERVICE_CLOSE_COVER, {}, 100),
+        (VALANCE, SERVICE_SET_COVER_POSITION, {ATTR_POSITION: 30}, 70),
+    ],
+)
+async def test_awning_opens_by_extending(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    entity_id: str,
+    service: str,
+    data: dict[str, Any],
+    percentage: int,
+) -> None:
+    """Open extends an awning, the valance keeps the reverse of the hub scale."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    gateway.commands.clear()
+
+    await _call(hass, service, entity_id, **data)
+
+    (command,) = _drive_commands(gateway)
+    assert _parameters(command) == [{"percentage": percentage}]
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("first", "then", "state", "position"),
+    [
+        (None, SERVICE_CLOSE_COVER, "closing", 50),
+        (SERVICE_CLOSE_COVER, SERVICE_OPEN_COVER, "opening", 50),
+    ],
+    ids=["retracting", "extending"],
+)
+async def test_awning_state_while_moving(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+    first: str | None,
+    then: str,
+    state: str,
+    position: int,
+) -> None:
+    """An extending awning is opening, a retracting one is closing."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    await _awning_with_travel_times(mock_config_entry)
+    # The fixture reports the awning fully extended, 100 %.
+    assert hass.states.get(AWNING).attributes[ATTR_CURRENT_POSITION] == 100
+    for service in filter(None, [first]):
+        await _call(hass, service, AWNING)
+        clock.now += 61
+
+    await _call(hass, then, AWNING)
+    assert hass.states.get(AWNING).state == state
+    clock.now += 30
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert hass.states.get(AWNING).attributes[ATTR_CURRENT_POSITION] == position
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [("config_prod_awning_valance.json", "status_prod_awning.json")],
+    indirect=True,
+)
+@pytest.mark.parametrize(
+    ("percentage", "state"), [(0, "closed"), (100, "open"), (30, "open")]
+)
+async def test_retracted_awning_is_closed(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    percentage: int,
+    state: str,
+) -> None:
+    """The percentage of the hub is how far the awning is extended."""
+    gateway.statuses[AWNING_ID][0]["details"][0]["data"]["productData"][0]["value"][
+        "percentage"
+    ] = percentage
+
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    cover = hass.states.get(AWNING)
+    assert cover.state == state
+    assert cover.attributes[ATTR_CURRENT_POSITION] == percentage

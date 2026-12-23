@@ -351,3 +351,37 @@ async def test_identify_button_sends_the_identify_action(
 
     (command,) = [c for c in gateway.commands if c["command"] == "action"]
     assert command["actions"][0]["destinationId"] == SLAT_ID
+
+
+@pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("key", "drive", "direction"),
+    [
+        ("travel-time-open", ACTION_DESC.AwningDrive, TravelDirection.CLOSE),
+        ("travel-time-close", ACTION_DESC.AwningDrive, TravelDirection.OPEN),
+        ("valance-travel-time-open", ACTION_DESC.ValanceDrive, TravelDirection.OPEN),
+        ("valance-travel-time-close", ACTION_DESC.ValanceDrive, TravelDirection.CLOSE),
+    ],
+)
+@pytest.mark.usefixtures("gateway")
+async def test_awning_travel_time_follows_the_direction_of_the_cover(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    key: str,
+    drive: ACTION_DESC,
+    direction: TravelDirection,
+) -> None:
+    """The opening time of an awning is the time it takes to extend."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, NUMBER_DOMAIN, f"{AWNING_ID}-{key}")
+    action = mock_config_entry.runtime_data.hub.dests[AWNING_ID].action(drive)
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 21},
+        blocking=True,
+    )
+
+    assert action.settings.travel_time(direction) == 21
+    assert float(hass.states.get(entity_id).state) == 21
