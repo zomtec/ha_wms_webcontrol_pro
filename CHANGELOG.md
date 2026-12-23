@@ -17,11 +17,13 @@ Changed:
 - *Opening time* of an awning is the time to extend and *Closing time* the time to
   retract. The stored times stay correct, their values swap places between the two
   entities.
-- Existing entries with an awning show a repair notice about this once. The config entry
-  moves to minor version 2.
 
 Fixed:
 
+- If the status request after a command finds that the gateway does not answer, it is
+  asked again after one minute, as after a regular request. Before, the entities could
+  stay unavailable until the next regular request, about 15 minutes with one
+  destination.
 - The wind example of the README no longer retracts an awning with a command that, up
   to version 0.8.0, most likely extended it. It now raises a slat blind.
 - Turning on a dimmer with the lowest brightness (1 of 255) turned the light off. Every

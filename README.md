@@ -14,6 +14,16 @@ The integration uses the library
 [`pywmswebcontrolpro`](https://github.com/zomtec/pywmswebcontrolpro). All device logic
 lives in the library, the integration only maps it to Home Assistant entities.
 
+## Breaking changes
+
+> [!WARNING]
+> **After version 0.8.0, open and closed are swapped for awnings**, like in the core
+> integration. `cover.open_cover` now **extends** an awning, `cover.close_cover`
+> retracts it, and position 100 is fully extended. Check your wind, rain and frost
+> automations, scenes, target positions and triggers before you rely on them. An
+> automation that retracted an awning with `cover.open_cover` now extends it. Details
+> are under [Covers](#covers).
+
 ## Disclaimer
 
 This is an independent community project and is not affiliated with, endorsed by, or sponsored by Warema Renkhoff SE, the manufacturer of the WMS WebControl pro. Warema, WMS and related product names are trademarks of their respective owners.
@@ -202,8 +212,8 @@ WebControl pro app. No Warema document confirms it, and it has not been verified
 this integration on an awning. Test both directions on your awning before you rely on
 an automation to protect it from wind or rain.
 
-Up to version 0.8.0 awnings were shown the other way round. An entry that was set up
-with such a version and has an awning gets a repair notice once. The core integration
+Up to version 0.8.0 awnings were shown the other way round, see
+[Breaking changes](#breaking-changes). The core integration
 `wmspro` [changes to the same direction](https://github.com/home-assistant/core/pull/197432),
 versions of Home Assistant without that change still show awnings the other way round.
 
