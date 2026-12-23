@@ -17,6 +17,11 @@ Changed:
 - *Opening time* of an awning is the time to extend and *Closing time* the time to
   retract. The stored times stay correct, their values swap places between the two
   entities.
+- A heartbeat error or a blocked drive that the gateway reports no longer makes the
+  entities of a component unavailable, so it can be operated and stopped meanwhile. A new
+  diagnostic binary sensor *Problem* for each component shows the fault. Automations
+  that reacted to the entities becoming *unavailable* have to use this sensor. A
+  reported problem is checked again after 1, 5 and 15 minutes.
 
 Fixed:
 
