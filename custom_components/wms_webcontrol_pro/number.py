@@ -18,7 +18,11 @@ from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.settings import TravelDirection
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import WebControlProEntity, async_setup_destination_entities
+from .entity import (
+    WebControlProEntity,
+    WebControlProModelEntity,
+    async_setup_destination_entities,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -223,7 +227,7 @@ class WebControlProSlatRangeMax(WebControlProSlatRange):
         self.coordinator.async_update_listeners()
 
 
-class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
+class WebControlProSlatRotation(WebControlProModelEntity, NumberEntity):
     """Representation of the WMS based slat-rotation for a slat-based cover."""
 
     _attr_translation_key = "rotation"
@@ -234,6 +238,8 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
         """Initialize the rotation."""
         super().__init__(coordinator, dest, self.translation_key)
         self._action = dest.action(ACTION_DESC.SlatRotate)
+        if dest.hasAction(ACTION_DESC.SlatDrive):
+            self._cover = dest.cover(ACTION_DESC.SlatDrive)
 
     @property
     @override
@@ -251,8 +257,17 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @override
     def native_value(self) -> float | None:
         """Return the current value."""
-        rotation = self._action.values.get("rotation")
+        if self._cover is not None:
+            # The model of the cover, the same the tilt comes from.
+            rotation = self._cover.model.rotation
+        else:
+            rotation = self._dest.slat_rotation().rotation
         return None if rotation is None else float(rotation)
+
+    @override
+    def _model_state(self) -> object:
+        """Return the calculated rotation."""
+        return self.native_value
 
     @override
     async def async_set_native_value(self, value: float) -> None:

@@ -31,6 +31,8 @@ Fixed:
 - `homeassistant.update_entity` ran the next regular request, so it usually asked another
   component than the named one. It now asks the component of the entity, with one request
   for all its entities in a call.
+- *Raw rotation* of a slat blind kept the old value until a status arrived. It now shows
+  the same slat angle as the cover: after a command, during a movement and after a stop.
 
 ## 0.8.0
 

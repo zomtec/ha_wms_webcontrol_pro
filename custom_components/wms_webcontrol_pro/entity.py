@@ -2,9 +2,10 @@
 
 import logging
 from collections.abc import Awaitable, Callable, Iterable
+from datetime import datetime
 from typing import override
 
-from homeassistant.core import callback
+from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import (
     DeviceInfo,
@@ -12,12 +13,14 @@ from homeassistant.helpers.device_registry import (
 )
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.exceptions import WebControlProCommandError, WebControlProError
 
-from .const import ATTRIBUTION, DOMAIN, MANUFACTURER
+from .const import ATTRIBUTION, DOMAIN, MANUFACTURER, TRAVEL_UPDATE_INTERVAL
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -125,6 +128,63 @@ class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
     async def _async_command[T](self, command: Awaitable[T]) -> T:
         """Send a command for the destination to the hub."""
         return await async_send_command(str(self._dest), command)
+
+
+class WebControlProModelEntity(WebControlProEntity):
+    """Entity that shows the movement model of a cover, also during a drive."""
+
+    # None for an entity of a destination without a drive.
+    _cover: Cover | None = None
+    _unsub_tick: CALLBACK_TYPE | None = None
+    _shown: object = None
+
+    def _model_state(self) -> object:
+        """Return what the entity shows of the model."""
+        raise NotImplementedError
+
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the updates during a drive."""
+        await super().async_will_remove_from_hass()
+        self._stop_ticker()
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        """Follow a drive of a command or a status and write the state."""
+        self._sync_ticker()
+        self._shown = self._model_state()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _stop_ticker(self) -> None:
+        """Stop the updates during a drive."""
+        if self._unsub_tick is not None:
+            self._unsub_tick()
+            self._unsub_tick = None
+
+    @callback
+    def _sync_ticker(self) -> None:
+        """Run the updates only while a drive is calculated."""
+        if self._cover is None or not self._cover.model.is_travelling:
+            self._stop_ticker()
+        elif self._unsub_tick is None:
+            self._unsub_tick = async_track_time_interval(
+                self.hass, self._tick, TRAVEL_UPDATE_INTERVAL
+            )
+
+    @callback
+    def _tick(self, _now: datetime) -> None:
+        """Write the calculated state if it changed."""
+        assert self._cover is not None
+        self._cover.advance()
+        self._sync_ticker()
+        # Another entity may have moved the model on, so compare with what was
+        # written last. A drive that has ended is written in any case.
+        state = self._model_state()
+        if state != self._shown or self._unsub_tick is None:
+            self._shown = state
+            self.async_write_ha_state()
 
 
 class WebControlProHubEntity(CoordinatorEntity[WebControlProCoordinator]):

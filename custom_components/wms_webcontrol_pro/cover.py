@@ -1,7 +1,6 @@
 """Covers of the WMS WebControl pro integration."""
 
 from collections.abc import Awaitable
-from datetime import datetime
 from typing import Any, override
 
 from homeassistant.components.cover import (
@@ -11,18 +10,18 @@ from homeassistant.components.cover import (
     CoverEntity,
     CoverEntityFeature,
 )
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
 
 from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
 )
+from pywmswebcontrolpro.cover import Cover
 from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.travel import CoverModel
 
-from .const import ATTR_POSITION_SOURCE, TRAVEL_UPDATE_INTERVAL
+from .const import ATTR_POSITION_SOURCE
 from .conversion import (
     closed_tilts,
     open_tilt,
@@ -34,7 +33,7 @@ from .conversion import (
     tilt_to_rotation,
 )
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import WebControlProEntity, async_setup_destination_entities
+from .entity import WebControlProModelEntity, async_setup_destination_entities
 
 # The library sends the commands one after the other. Without a limit here,
 # the tilt of a scene reaches the library right after the drive of its own
@@ -88,7 +87,7 @@ def _entities(
     return entities
 
 
-class WebControlProCover(WebControlProEntity, CoverEntity):
+class WebControlProCover(WebControlProModelEntity, CoverEntity):
     """Base representation of a WMS based cover.
 
     The library keeps the movement model of the drive action in the values of
@@ -96,6 +95,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     converts its position and tilt, sends the commands and shows the model.
     """
 
+    _cover: Cover
     _drive_action_desc: ACTION_DESC
     # Tells a second cover of a destination apart in the unique id.
     _unique_key: str | None = None
@@ -111,19 +111,15 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         self._cover = dest.cover(self._drive_action_desc)
         self._action = self._cover.drive
         self._model: CoverModel = self._cover.model
-        self._unsub_tick: CALLBACK_TYPE | None = None
         if not self._cover.can_stop:
             self._attr_supported_features &= ~STOP_FEATURES
 
-    # --- Lifecycle ---
+    # --- State ---
 
     @override
-    async def async_will_remove_from_hass(self) -> None:
-        """Stop the position updates."""
-        await super().async_will_remove_from_hass()
-        self._stop_ticker()
-
-    # --- State ---
+    def _model_state(self) -> object:
+        """Return the calculated position and tilt."""
+        return (self.current_cover_position, self.current_cover_tilt_position)
 
     @property
     @override
@@ -159,43 +155,6 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
         """Return if the cover is closing."""
         return self._model.is_closing
 
-    @callback
-    @override
-    def _handle_coordinator_update(self) -> None:
-        """Follow a drive that a status shows and write the state."""
-        self._sync_ticker()
-        super()._handle_coordinator_update()
-
-    # --- Position updates during a drive ---
-
-    @callback
-    def _stop_ticker(self) -> None:
-        """Stop the position updates."""
-        if self._unsub_tick is not None:
-            self._unsub_tick()
-            self._unsub_tick = None
-
-    @callback
-    def _sync_ticker(self) -> None:
-        """Run the position updates only while a drive is calculated."""
-        if self._model.is_travelling and self._unsub_tick is None:
-            self._unsub_tick = async_track_time_interval(
-                self.hass, self._tick, TRAVEL_UPDATE_INTERVAL
-            )
-        elif not self._model.is_travelling:
-            self._stop_ticker()
-
-    @callback
-    def _tick(self, _now: datetime) -> None:
-        """Write the calculated position and tilt if they changed."""
-        before = (self.current_cover_position, self.current_cover_tilt_position)
-        finished = self._cover.advance()
-        self._sync_ticker()
-        after = (self.current_cover_position, self.current_cover_tilt_position)
-        # A stop of the other drive of the destination ends the drive as well.
-        if finished or after != before or self._unsub_tick is None:
-            self.async_write_ha_state()
-
     # --- Commands ---
 
     @callback
@@ -214,9 +173,9 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
             if not self._model.is_travelling:
                 self._schedule_refresh(self._model.settings.settle_unknown_travel)
             raise
-        self._sync_ticker()
         self._schedule_refresh(delay)
-        self.async_write_ha_state()
+        # The numbers of the destination show the same model.
+        self.coordinator.async_update_listeners()
 
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
