@@ -153,15 +153,6 @@ COMMANDS = {
         SETTLE_AFTER_SWITCH,
         [SWITCH_ID],
     ),
-    "raw_rotation": Command(
-        SLAT_SETUP,
-        NUMBER_DOMAIN,
-        f"{SLAT_ID}-rotation-raw",
-        SERVICE_SET_VALUE,
-        SETTINGS.settle_rotation,
-        [SLAT_ID],
-        {ATTR_VALUE: 20},
-    ),
     "rotation_without_drive": Command(
         SLAT_SETUP,
         NUMBER_DOMAIN,

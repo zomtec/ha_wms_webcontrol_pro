@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Breaking changes:
+
+- The number entity *Raw rotation* of slat drives with rotation is removed without a
+  replacement, the update also deletes its registry entry. It was disabled by default.
+  Use the tilt of the cover in dashboards and automations instead. Slats without a drive
+  keep the number *Rotation*, the rotation limits are unchanged.
+
 ## 0.9.0pre1
 
 Breaking changes:

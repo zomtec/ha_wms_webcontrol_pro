@@ -8,7 +8,8 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.const import EntityCategory, UnitOfTime
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from pywmswebcontrolpro.const import (
@@ -48,6 +49,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the numbers of a hub."""
+    # Home Assistant keeps the registry entry of an entity that is not provided.
+    registry = er.async_get(hass)
+    for number in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if number.unique_id.endswith("-rotation-raw"):
+            registry.async_remove(number.entity_id)
     async_setup_destination_entities(entry, async_add_entities, _entities)
 
 
@@ -70,7 +76,6 @@ def _entities(
             )
         entities.append(WebControlProSlatRangeMin(coordinator, dest))
         entities.append(WebControlProSlatRangeMax(coordinator, dest))
-        entities.append(WebControlProSlatRotationRaw(coordinator, dest))
         if not dest.hasAction(ACTION_DESC.SlatDrive):
             # Only add the numeric slat rotation if no cover entity exists.
             entities.append(WebControlProSlatRotation(coordinator, dest))
@@ -225,7 +230,7 @@ class WebControlProSlatRangeMax(WebControlProSlatRange):
 
 
 class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
-    """Representation of the WMS based slat-rotation for a slat-based cover."""
+    """Rotation of slats that have no drive and therefore no cover."""
 
     _attr_translation_key = "rotation"
 
@@ -251,52 +256,12 @@ class WebControlProSlatRotation(WebControlProEntity, NumberEntity):
     @property
     @override
     def native_value(self) -> float | None:
-        """Return the rotation at the end of the movement, else the current one."""
-        if self._dest.hasAction(ACTION_DESC.SlatDrive):
-            model = self._dest.cover(ACTION_DESC.SlatDrive).model
-            rotation = model.pending_rotation
-            if rotation is None:
-                rotation = model.rotation
-        else:
-            rotation = self._dest.slat_rotation().rotation
+        """Return the current rotation."""
+        rotation = self._dest.slat_rotation().rotation
         return None if rotation is None else float(rotation)
 
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Send the rotation and check the result later."""
-        if not self._dest.hasAction(ACTION_DESC.SlatDrive):
-            slats = self._dest.slat_rotation()
-            await self._async_command(slats.set_rotation(value), SETTLE_AFTER_ROTATION)
-            return
-        # Through the cover commands of the library, so a running drive goes on
-        # and the cover shows the new tilt.
-        cover = self._dest.cover(ACTION_DESC.SlatDrive)
-        await self._async_command(
-            cover.set_rotation(value), cover.model.settings.settle_rotation, cover
-        )
-
-    @callback
-    @override
-    def _async_write_command_state(self) -> None:
-        """Write all entities, the cover shows the rotation as well."""
-        self.coordinator.async_update_listeners()
-
-
-class WebControlProSlatRotationRaw(WebControlProSlatRotation):
-    """Representation of the WMS based raw slat-rotation for a slat-based cover."""
-
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_entity_registry_enabled_default = False
-    _attr_translation_key = "rotation-raw"
-
-    @property
-    @override
-    def native_min_value(self) -> float:
-        """Return the minimum value."""
-        return float(self._action.reported_rotation_range[0])
-
-    @property
-    @override
-    def native_max_value(self) -> float:
-        """Return the maximum value."""
-        return float(self._action.reported_rotation_range[1])
+        slats = self._dest.slat_rotation()
+        await self._async_command(slats.set_rotation(value), SETTLE_AFTER_ROTATION)
