@@ -2,14 +2,12 @@
 
 ## Unreleased
 
-**Breaking change: open and closed are swapped for awnings.** Open now means extended.
-Check your wind, rain and frost automations before you rely on them.
+Breaking changes:
 
-Changed:
-
-- For awnings, `cover.open_cover` extends and `cover.close_cover` retracts, position 100
-  is fully extended, and *opening* and *closing* follow. This is the direction of the
-  core integration after
+- **Open and closed are swapped for awnings.** Open now means extended. Check your wind,
+  rain and frost automations before you rely on them. `cover.open_cover` extends and
+  `cover.close_cover` retracts, position 100 is fully extended, and *opening* and
+  *closing* follow. This is the direction of the core integration after
   [home-assistant/core#197432](https://github.com/home-assistant/core/pull/197432). An
   automation that retracted an awning with `cover.open_cover` now extends it. Check
   scenes, target positions, state triggers, dashboards and voice commands as well.
@@ -43,8 +41,8 @@ Fixed:
 - A command that failed, for example because the gateway did not answer in time, was only
   checked for covers. Lights, switches, the rotation and scenes now ask for the status as
   well, the gateway may have run the command nevertheless.
-- A command that Home Assistant cancelled, for example by stopping a script, is shown and
-  checked like any other. It needs the next release of `pywmswebcontrolpro`.
+- A command that Home Assistant cancelled, for example by stopping a script, is shown
+  and checked like any other. It needs the `pywmswebcontrolpro` release after 0.11.0.
 - The calculated drive of a component whose cover entity is disabled did not end, so the
   regular status requests left it out.
 - A command that ended after the integration was unloaded still sent a status request to

@@ -316,7 +316,8 @@ The library `pywmswebcontrolpro` works around it, the integration only shows the
 - The rotation that is sent is a whole number within the limits.
 
 The workaround ends by itself when a firmware reports other limits, and will then be
-removed from the library.
+removed from the library. Limits that were set or learned before still apply, press
+*Reset rotation range* to remove them.
 
 *Raw rotation* is a diagnostic value with the limits of the gateway and disabled by
 default, enable it in the entity settings if you need it. During a movement of a slat
