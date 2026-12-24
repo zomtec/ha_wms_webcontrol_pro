@@ -101,9 +101,6 @@
       "rotation-min": {
         "name": "Minimale Lamellendrehung"
       },
-      "rotation-raw": {
-        "name": "Lamellendrehung (Rohwert)"
-      },
       "travel-time-open": {
         "name": "Laufzeit beim Öffnen"
       },

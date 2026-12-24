@@ -296,8 +296,8 @@ the time of its direction, 0 turns the slats at once.
 
 ### Slat rotation
 
-The slat drives with rotation have the number entities *Minimum rotation*, *Maximum
-rotation* and *Raw rotation* and the button *Reset rotation range*.
+The slat drives with rotation have the number entities *Minimum rotation* and *Maximum
+rotation* and the button *Reset rotation range*.
 
 **Firmware bug of the gateway:** the WMS WebControl pro reports the rotation limits of
 slat drives as -127 and 127, but the drives turn from -75 to 75. With the reported
@@ -318,11 +318,6 @@ The library `pywmswebcontrolpro` works around it, the integration only shows the
 The workaround ends by itself when a firmware reports other limits, and will then be
 removed from the library. Limits that were set or learned before still apply, press
 *Reset rotation range* to remove them.
-
-*Raw rotation* is a diagnostic value with the limits of the gateway and disabled by
-default, enable it in the entity settings if you need it. During a movement of a slat
-drive it shows the slat angle at the end of the movement, while the tilt of the cover
-shows the angle on the way.
 
 ## Actions
 

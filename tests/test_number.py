@@ -1,7 +1,6 @@
 """Tests for the numbers and buttons of the WMS WebControl pro integration."""
 
 from datetime import timedelta
-from typing import Any
 
 import pytest
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
@@ -222,54 +221,6 @@ async def test_slat_range_numbers_default_and_reset(
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
-async def test_rotation_raw_is_disabled_by_default(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
-) -> None:
-    """The raw rotation is a diagnostic value that has to be enabled."""
-    assert await setup_config_entry(hass, mock_config_entry)
-
-    entry = er.async_get(hass).async_get(
-        _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation-raw")
-    )
-
-    assert entry is not None
-    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-
-
-@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
-async def test_rotation_raw_sends_the_rotation_and_requests_the_state(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
-) -> None:
-    """The raw rotation is a command of the hub, the result is checked after."""
-    mock_config_entry.add_to_hass(hass)
-    er.async_get(hass).async_get_or_create(
-        NUMBER_DOMAIN,
-        "wms_webcontrol_pro",
-        f"{SLAT_ID}-rotation-raw",
-        config_entry=mock_config_entry,
-    )
-    assert await setup_config_entry(hass, mock_config_entry)
-    raw = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation-raw")
-    gateway.commands.clear()
-
-    await hass.services.async_call(
-        NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
-        {ATTR_ENTITY_ID: raw, ATTR_VALUE: 20},
-        blocking=True,
-    )
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    actions = [c for c in gateway.commands if c["command"] == "action"]
-    parameters: list[dict[str, Any]] = [a["parameters"] for a in actions[0]["actions"]]
-    assert parameters == [{"rotation": 20}]
-    assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
-        [SLAT_ID]
-    ]
-
-
-@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
 async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
 ) -> None:
@@ -278,15 +229,7 @@ async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     dest["actions"] = [
         a for a in dest["actions"] if a["actionDescription"] != ACTION_DESC.SlatDrive
     ]
-    mock_config_entry.add_to_hass(hass)
-    er.async_get(hass).async_get_or_create(
-        NUMBER_DOMAIN,
-        "wms_webcontrol_pro",
-        f"{SLAT_ID}-rotation-raw",
-        config_entry=mock_config_entry,
-    )
     assert await setup_config_entry(hass, mock_config_entry)
-    raw = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation-raw")
     rotation = _entity_id(hass, NUMBER_DOMAIN, f"{SLAT_ID}-rotation")
     gateway.commands.clear()
 
@@ -300,7 +243,6 @@ async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     (command,) = gateway.commands_named("action")
     assert [a["parameters"] for a in command["actions"]] == [{"rotation": 21}]
     assert float(hass.states.get(rotation).state) == 21
-    assert float(hass.states.get(raw).state) == 21
     async_fire_time_changed(
         hass, dt_util.utcnow() + timedelta(seconds=SETTLE_ROTATION - 1)
     )
@@ -314,6 +256,34 @@ async def test_rotation_without_slat_drive_is_rounded_and_shown_at_once(
     assert [c["destinations"] for c in gateway.commands_named("getStatus")] == [
         [SLAT_ID]
     ]
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.parametrize("disabled_by", [None, er.RegistryEntryDisabler.INTEGRATION])
+@pytest.mark.usefixtures("gateway")
+async def test_registry_entry_of_the_raw_rotation_is_removed(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    disabled_by: er.RegistryEntryDisabler | None,
+) -> None:
+    """The raw rotation does not stay behind, the limits keep their entries."""
+    mock_config_entry.add_to_hass(hass)
+    raw, minimum = (
+        entity_registry.async_get_or_create(
+            NUMBER_DOMAIN,
+            "wms_webcontrol_pro",
+            f"{SLAT_ID}-{key}",
+            config_entry=mock_config_entry,
+            disabled_by=disabled_by,
+        )
+        for key in ("rotation-raw", "rotation-min")
+    )
+
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    assert entity_registry.async_get(raw.entity_id) is None
+    assert entity_registry.async_get(minimum.entity_id) is not None
 
 
 @pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)

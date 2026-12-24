@@ -101,9 +101,6 @@
       "rotation-min": {
         "name": "Minimum rotation"
       },
-      "rotation-raw": {
-        "name": "Raw rotation"
-      },
       "travel-time-open": {
         "name": "Opening time"
       },

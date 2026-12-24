@@ -203,7 +203,7 @@ class WebControlProCover(WebControlProEntity, CoverEntity):
     @callback
     @override
     def _async_write_command_state(self) -> None:
-        """Write all entities, the raw rotation shows the same model."""
+        """Write all entities, a stop also ends the other drive of a destination."""
         self.coordinator.async_update_listeners()
 
     async def _async_move(self, command: Awaitable[float]) -> None:
