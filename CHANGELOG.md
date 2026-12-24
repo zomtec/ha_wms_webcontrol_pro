@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0pre1
 
 Breaking changes:
 
@@ -25,6 +25,10 @@ Breaking changes:
   Name the entity itself to press it. The core integration plans the same in
   [home-assistant/core#199375](https://github.com/home-assistant/core/pull/199375).
 
+Changed:
+
+- Requires `pywmswebcontrolpro` 0.12.0rc1.
+
 Fixed:
 
 - If the status request after a command finds that the gateway does not answer, it is
@@ -42,7 +46,7 @@ Fixed:
   checked for covers. Lights, switches, the rotation and scenes now ask for the status as
   well, the gateway may have run the command nevertheless.
 - A command that Home Assistant cancelled, for example by stopping a script, is shown
-  and checked like any other. It needs the `pywmswebcontrolpro` release after 0.11.0.
+  and checked like any other.
 - The calculated drive of a component whose cover entity is disabled did not end, so the
   regular status requests left it out.
 - A command that ended after the integration was unloaded still sent a status request to
@@ -50,6 +54,15 @@ Fixed:
 - *Raw rotation* of a slat blind kept the old value until a status arrived. It now shows
   the new slat angle right after a command from the number or the cover. During a
   movement it shows the angle at its end, the tilt of the cover the angle on the way.
+- A status request that had to wait while a command was running now keeps the pause of
+  2 seconds after the command, with fewer "radio busy" answers of the gateway
+  (`pywmswebcontrolpro` 0.12.0rc1).
+- Rotation limits of a corrected firmware apply without reloading the integration. Set
+  and learned limits keep priority (`pywmswebcontrolpro` 0.12.0rc1).
+- A component, scene or room without a name no longer prevents the setup
+  (`pywmswebcontrolpro` 0.12.0rc1).
+- The diagnostics download no longer fails when a room names a component or scene that
+  the gateway does not deliver (`pywmswebcontrolpro` 0.12.0rc1).
 
 ## 0.8.0
 
