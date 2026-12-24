@@ -10,7 +10,7 @@ from homeassistant.components.number import (
     DOMAIN as NUMBER_DOMAIN,
     SERVICE_SET_VALUE,
 )
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -360,6 +360,22 @@ async def test_identify_button_sends_the_identify_action(
 
     (command,) = [c for c in gateway.commands if c["command"] == "action"]
     assert command["actions"][0]["destinationId"] == SLAT_ID
+
+
+@pytest.mark.parametrize("gateway", [SLAT_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_identify_button_is_a_diagnostic_entity(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """The identify button belongs to the diagnostic entities of its device."""
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    entry = entity_registry.async_get(_entity_id(hass, BUTTON_DOMAIN, str(SLAT_ID)))
+
+    assert entry is not None
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
 
 
 @pytest.mark.parametrize("gateway", [AWNING_SETUP], indirect=True)

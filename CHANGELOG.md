@@ -20,6 +20,10 @@ Breaking changes:
   diagnostic binary sensor *Problem* for each component shows the fault. Automations
   that reacted to the entities becoming *unavailable* have to use this sensor. A
   reported problem is checked again after 1, 5 and 15 minutes.
+- The *Identify* button is a diagnostic entity. It moves to the diagnostic section of
+  the device page, and actions that target a device or an area no longer press it.
+  Name the entity itself to press it. The core integration plans the same in
+  [home-assistant/core#199375](https://github.com/home-assistant/core/pull/199375).
 
 Fixed:
 

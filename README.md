@@ -189,6 +189,8 @@ regular requests only. Status requests after commands count as these extra check
 after some commands the end of a problem may only show with the next regular request,
 up to 30 minutes later.
 
+The *Identify* button of a component that offers it is a diagnostic entity as well.
+
 Each destination has its own *Poll success rate* and *Last successful poll*, and in
 addition *Last answer time*: the time the gateway took to answer the last status
 request for this destination, whatever the answer was. Its history shows how the
