@@ -11,5 +11,5 @@
   "loggers": ["pywmswebcontrolpro"],
   "quality_scale": "platinum",
   "requirements": ["pywmswebcontrolpro==0.12.0rc1"],
-  "version": "0.9.0pre1"
+  "version": "0.9.0pre2"
 }
