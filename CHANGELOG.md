@@ -1,15 +1,9 @@
 # Changelog
 
-## 0.9.0pre2
+## 1.0.0
 
-Breaking changes:
-
-- The number entity *Raw rotation* of slat drives with rotation is removed without a
-  replacement, the update also deletes its registry entry. It was disabled by default.
-  Use the tilt of the cover in dashboards and automations instead. Slats without a drive
-  keep the number *Rotation*, the rotation limits are unchanged.
-
-## 0.9.0pre1
+First stable version. It contains all changes since 0.8.0, from now on the versions
+follow semantic versioning.
 
 Breaking changes:
 
@@ -20,7 +14,8 @@ Breaking changes:
   [home-assistant/core#197432](https://github.com/home-assistant/core/pull/197432). An
   automation that retracted an awning with `cover.open_cover` now extends it. Check
   scenes, target positions, state triggers, dashboards and voice commands as well.
-  Valances, roller shutters and blinds are unchanged.
+  Valances, roller shutters and blinds are unchanged. The new direction has not been
+  tested on a real awning.
 - *Opening time* of an awning is the time to extend and *Closing time* the time to
   retract. The stored times stay correct, their values swap places between the two
   entities.
@@ -33,10 +28,14 @@ Breaking changes:
   the device page, and actions that target a device or an area no longer press it.
   Name the entity itself to press it. The core integration plans the same in
   [home-assistant/core#199375](https://github.com/home-assistant/core/pull/199375).
+- The number entity *Raw rotation* of slat drives with rotation is removed without a
+  replacement, the update also deletes its registry entry. It was disabled by default.
+  Use the tilt of the cover in dashboards and automations instead. Slats without a drive
+  keep the number *Rotation*, the rotation limits are unchanged.
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 0.12.0rc1.
+- Requires `pywmswebcontrolpro` 1.0.0.
 
 Fixed:
 
@@ -60,18 +59,15 @@ Fixed:
   regular status requests left it out.
 - A command that ended after the integration was unloaded still sent a status request to
   the gateway.
-- *Raw rotation* of a slat blind kept the old value until a status arrived. It now shows
-  the new slat angle right after a command from the number or the cover. During a
-  movement it shows the angle at its end, the tilt of the cover the angle on the way.
 - A status request that had to wait while a command was running now keeps the pause of
   2 seconds after the command, with fewer "radio busy" answers of the gateway
-  (`pywmswebcontrolpro` 0.12.0rc1).
+  (`pywmswebcontrolpro` 1.0.0).
 - Rotation limits of a corrected firmware apply without reloading the integration. Set
-  and learned limits keep priority (`pywmswebcontrolpro` 0.12.0rc1).
+  and learned limits keep priority (`pywmswebcontrolpro` 1.0.0).
 - A component, scene or room without a name no longer prevents the setup
-  (`pywmswebcontrolpro` 0.12.0rc1).
+  (`pywmswebcontrolpro` 1.0.0).
 - The diagnostics download no longer fails when a room names a component or scene that
-  the gateway does not deliver (`pywmswebcontrolpro` 0.12.0rc1).
+  the gateway does not deliver (`pywmswebcontrolpro` 1.0.0).
 
 ## 0.8.0
 
