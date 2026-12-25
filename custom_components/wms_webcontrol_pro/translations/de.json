@@ -36,7 +36,7 @@
           "web_interface_fallback": "Webinterface nutzen, wenn der Funkkanal belegt ist"
         },
         "data_description": {
-          "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen. Nach dem Einschalten liest die Integration den Schlüssel dieser Schnittstelle einmalig im Hintergrund aus dem Gateway aus, das dauert etwa eine halbe Minute."
+          "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen. Auch die Rotationsgrenzen der Lamellen werden dort gelesen, ihre Zahlen-Entitäten und die Taste zum Zurücksetzen entfallen dann. Nach dem Einschalten liest die Integration den Schlüssel dieser Schnittstelle einmalig im Hintergrund aus dem Gateway aus, das dauert etwa eine halbe Minute."
         }
       }
     }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0pre1
+
+Changed:
+
+- With the option *Use the web interface when the radio channel is busy* the rotation
+  limits of the slats are read from the web interface of the gateway and stored. The
+  entities *Minimum rotation*, *Maximum rotation* and *Reset rotation range* are removed
+  while the option is turned on. Limits that were set before are replaced.
+- Requires `pywmswebcontrolpro` 1.3.0rc1.
+
 ## 1.2.0pre1
 
 Added:

@@ -3,13 +3,13 @@
 from typing import override
 
 from homeassistant.components.number import (
+    DOMAIN as NUMBER_DOMAIN,
     NumberDeviceClass,
     NumberEntity,
     NumberMode,
 )
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from pywmswebcontrolpro.const import (
@@ -20,7 +20,11 @@ from pywmswebcontrolpro.settings import TravelDirection
 from pywmswebcontrolpro.slat_rotation import SETTLE_AFTER_ROTATION
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import WebControlProEntity, async_setup_destination_entities
+from .entity import (
+    WebControlProEntity,
+    async_remove_registry_entries,
+    async_setup_destination_entities,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -49,11 +53,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the numbers of a hub."""
-    # Home Assistant keeps the registry entry of an entity that is not provided.
-    registry = er.async_get(hass)
-    for number in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if number.unique_id.endswith("-rotation-raw"):
-            registry.async_remove(number.entity_id)
+    async_remove_registry_entries(hass, entry, NUMBER_DOMAIN, "rotation-raw")
+    if entry.runtime_data.coordinator.uses_web_interface:
+        async_remove_registry_entries(
+            hass, entry, NUMBER_DOMAIN, "rotation-min", "rotation-max"
+        )
     async_setup_destination_entities(entry, async_add_entities, _entities)
 
 
@@ -74,8 +78,9 @@ def _entities(
                 WebControlProTurnTime(coordinator, dest, direction)
                 for direction in TravelDirection
             )
-        entities.append(WebControlProSlatRangeMin(coordinator, dest))
-        entities.append(WebControlProSlatRangeMax(coordinator, dest))
+        if not coordinator.uses_web_interface:
+            entities.append(WebControlProSlatRangeMin(coordinator, dest))
+            entities.append(WebControlProSlatRangeMax(coordinator, dest))
         if not dest.hasAction(ACTION_DESC.SlatDrive):
             # Only add the numeric slat rotation if no cover entity exists.
             entities.append(WebControlProSlatRotation(coordinator, dest))

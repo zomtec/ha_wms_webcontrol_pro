@@ -6,8 +6,9 @@ from collections.abc import Awaitable, Callable, Iterable
 from time import monotonic
 from typing import override
 
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import (
     DeviceInfo,
     async_get_device_id_by_identifier,
@@ -87,6 +88,21 @@ def async_setup_destination_entities(
 
     _async_follow_configuration()
     entry.async_on_unload(coordinator.async_add_listener(_async_follow_configuration))
+
+
+@callback
+def async_remove_registry_entries(
+    hass: HomeAssistant, entry: WebControlProConfigEntry, domain: str, *keys: str
+) -> None:
+    """Remove the registry entries of entities that are not provided any more.
+
+    Home Assistant keeps them otherwise. The keys are those of the entities.
+    """
+    registry = er.async_get(hass)
+    suffixes = tuple(f"-{key}" for key in keys)
+    for known in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if known.domain == domain and known.unique_id.endswith(suffixes):
+            registry.async_remove(known.entity_id)
 
 
 class WebControlProEntity(CoordinatorEntity[WebControlProCoordinator]):
