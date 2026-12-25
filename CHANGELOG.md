@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0pre1
 
 Added:
 
@@ -15,6 +15,7 @@ Added:
 
 Changed:
 
+- Requires `pywmswebcontrolpro` 1.1.0rc1.
 - No status is requested from any component while a cover drives. The request waits for
   the end of the calculated drive, or two minutes after a drive without a travel time
   and after a scene.
