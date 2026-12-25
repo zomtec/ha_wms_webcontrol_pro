@@ -24,6 +24,8 @@ from pywmswebcontrolpro.webcontrol import WebControlPro
 
 from .const import (
     BASE_POLL_INTERVAL,
+    CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_WEB_INTERFACE_FALLBACK,
     DOMAIN,
     ISSUE_TRACKER,
     MIN_POLL_INTERVAL,
@@ -138,6 +140,12 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
             return False
         return True
 
+    async def async_prepare_web_interface(self) -> None:
+        """Read the key of the web interface and the rotation limits of the slats."""
+        if await self.hub.prepare_web_interface():
+            # The tilt depends on the limits.
+            self.async_update_listeners()
+
     @callback
     def _async_warn_configuration(self, err: Exception) -> None:
         """Log once that the known configuration stays in use."""
@@ -250,6 +258,17 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         ):
             raise self._update_failed()
         return outcome
+
+    @property
+    def uses_web_interface(self) -> bool:
+        """Return True if the web interface of the hub is turned on.
+
+        The library then reads the rotation limits, nobody has to set them.
+        """
+        enabled: bool = self.config_entry.options.get(
+            CONF_WEB_INTERFACE_FALLBACK, DEFAULT_WEB_INTERFACE_FALLBACK
+        )
+        return enabled
 
     @callback
     def _async_update_web_interface_issue(self) -> None:

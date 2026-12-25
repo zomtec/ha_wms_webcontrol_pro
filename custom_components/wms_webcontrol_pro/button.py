@@ -2,7 +2,7 @@
 
 from typing import override
 
-from homeassistant.components.button import ButtonEntity
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, ButtonEntity
 from homeassistant.components.button.const import ButtonDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -15,7 +15,11 @@ from pywmswebcontrolpro.destination import Destination
 from pywmswebcontrolpro.switching import SETTLE_AFTER_SWITCH
 
 from .coordinator import WebControlProConfigEntry, WebControlProCoordinator
-from .entity import WebControlProEntity, async_setup_destination_entities
+from .entity import (
+    WebControlProEntity,
+    async_remove_registry_entries,
+    async_setup_destination_entities,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -26,6 +30,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the buttons of a hub."""
+    if entry.runtime_data.coordinator.uses_web_interface:
+        async_remove_registry_entries(hass, entry, BUTTON_DOMAIN, "rotation-reset")
     async_setup_destination_entities(entry, async_add_entities, _entities)
 
 
@@ -36,7 +42,7 @@ def _entities(
     entities: list[WebControlProEntity] = []
     if dest.hasAction(ACTION_DESC.Identify):
         entities.append(WebControlProIdentifyButton(coordinator, dest))
-    if dest.hasAction(ACTION_DESC.SlatRotate):
+    if dest.hasAction(ACTION_DESC.SlatRotate) and not coordinator.uses_web_interface:
         entities.append(WebControlProRotationResetButton(coordinator, dest))
     return entities
 

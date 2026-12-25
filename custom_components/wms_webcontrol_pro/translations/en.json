@@ -36,7 +36,7 @@
           "web_interface_fallback": "Use the web interface when the radio channel is busy"
         },
         "data_description": {
-          "web_interface_fallback": "Asks a blind for its status once more over the interface of the gateway's web page when the normal request is answered with \"radio busy\". It only reads, commands are not affected. After you turn it on, the integration reads the key of this interface from the gateway once in the background, which takes about half a minute."
+          "web_interface_fallback": "Asks a blind for its status once more over the interface of the gateway's web page when the normal request is answered with \"radio busy\". It only reads, commands are not affected. The rotation limits of the slats are read there as well, their number entities and the reset button are removed. After you turn it on, the integration reads the key of this interface from the gateway once in the background, which takes about half a minute."
         }
       }
     }

@@ -103,7 +103,7 @@ async def async_setup_entry(
     # Reading the key takes half a minute if none is stored. Without the
     # option this does nothing, a change of the option reloads the entry.
     entry.async_create_background_task(
-        hass, hub.prepare_web_interface(), name=f"{DOMAIN} web interface"
+        hass, coordinator.async_prepare_web_interface(), name=f"{DOMAIN} web interface"
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

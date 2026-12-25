@@ -130,9 +130,10 @@ A gateway that is set up once cannot be set up a second time.
 
 | Option | Description |
 | --- | --- |
-| Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. See [Radio channel busy](#radio-channel-busy). |
+| Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. Also reads the rotation limits of the slats there. See [Radio channel busy](#radio-channel-busy) and [Slat rotation](#slat-rotation). |
 
-All other settings (travel times, rotation limits) are number entities.
+All other settings (travel times, rotation limits) are number entities. With the option
+turned on, the rotation limits have none.
 
 To change the host later, use *Reconfigure* in the menu of the entry. The setup refuses
 a gateway that has none of the components and rooms of the entry.
@@ -312,7 +313,8 @@ the time of its direction, 0 turns the slats at once.
 ### Slat rotation
 
 The slat drives with rotation have the number entities *Minimum rotation* and *Maximum
-rotation* and the button *Reset rotation range*.
+rotation* and the button *Reset rotation range*, unless the option *Use the web interface
+when the radio channel is busy* is turned on.
 
 **Firmware bug of the gateway:** the WMS WebControl pro reports the rotation limits of
 slat drives as -127 and 127, but the drives turn from -75 to 75. With the reported
@@ -333,6 +335,18 @@ The library `pywmswebcontrolpro` works around it, the integration only shows the
 The workaround ends by itself when a firmware reports other limits, and will then be
 removed from the library. Limits that were set or learned before still apply, press
 *Reset rotation range* to remove them.
+
+With the option *Use the web interface when the radio channel is busy* the limits do not
+have to be set. The web interface of the gateway has the real ones:
+
+- The three entities are removed. They come back when the option is turned off.
+- The limits are read in the background after the option is turned on and after each
+  start. They replace the limits that were set or learned and are stored like them, so
+  they also apply while the web interface does not answer, and after the option is
+  turned off again.
+- Until they are read for the first time, or if the gateway stores no usable limits, the
+  limits stay as they are.
+- A device with several drives gets the limits of its first drive.
 
 ## Actions
 
