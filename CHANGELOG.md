@@ -4,12 +4,12 @@
 
 Added:
 
-- A blind whose status request is answered with radio busy is asked once more over the
-  interface of the web page of the gateway, which gets an answer far more often. It
+- New option *Use the web interface when the radio channel is busy*, off by default. A
+  blind whose status request is answered with radio busy is then asked once more over
+  the interface of the web page of the gateway, which gets an answer far more often. It
   only reads, commands are not affected. The key of this interface is read from the
-  gateway once during the first setup, which can take about half a minute, and again
-  when a firmware update has changed it. The new option *Use the web
-  interface when the radio channel is busy* switches it off.
+  gateway once in the background after the option is turned on, and again when a
+  firmware update has changed it.
 - A repair issue tells when this interface does not work any more, also with a key that
   was read again, and how to report it.
 

@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 from homeassistant.const import CONF_HOST, Platform
-from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -100,14 +100,11 @@ async def async_setup_entry(
     entry.runtime_data = WebControlProData(hub, coordinator)
     entry.async_on_unload(coordinator.async_stop)
 
-    # Reading the key of the web interface takes half a minute if none is
-    # stored. The dialog of the setup tells that, the start does not wait.
-    if hass.state is CoreState.running:
-        await hub.prepare_web_interface()
-    else:
-        entry.async_create_background_task(
-            hass, hub.prepare_web_interface(), name=f"{DOMAIN} web interface"
-        )
+    # Reading the key takes half a minute if none is stored. Without the
+    # option this does nothing, a change of the option reloads the entry.
+    entry.async_create_background_task(
+        hass, hub.prepare_web_interface(), name=f"{DOMAIN} web interface"
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

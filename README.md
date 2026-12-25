@@ -116,10 +116,7 @@ Assistant.
    search for *WMS WebControl pro*.
 2. Enter the host name or IP address of the gateway. The setup checks that the gateway
    answers.
-3. Finish the dialog. The first setup of a gateway with blinds can take about half a
-   minute, the integration reads the key of the web interface once (see
-   [Radio channel busy](#radio-channel-busy)). Then the gateway and its components
-   appear as devices.
+3. Finish the dialog. The gateway and its components appear as devices.
 
 ### Installation parameters
 
@@ -133,7 +130,7 @@ A gateway that is set up once cannot be set up a second time.
 
 | Option | Description |
 | --- | --- |
-| Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, on by default. See [Radio channel busy](#radio-channel-busy). |
+| Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. See [Radio channel busy](#radio-channel-busy). |
 
 All other settings (travel times, rotation limits) are number entities.
 
@@ -381,22 +378,24 @@ failed or cancelled scene every component is asked, as after a successful one.
 
 ### Radio channel busy
 
-A status request that the gateway answers with "radio busy" is not repeated. For blinds
-the integration asks once over the interface of the web page of the gateway instead,
-which gets an answer far more often, above all for blinds that are reached through
-another device. It only reads the position and the rotation, commands always use the
-official API. The *Poll success rate* counts such an answer as a success, the
-diagnostics show how many there were.
+A status request that the gateway answers with "radio busy" is not repeated. With the
+option *Use the web interface when the radio channel is busy* the integration asks once
+over the interface of the web page of the gateway instead, only for blinds. This gets an
+answer far more often, above all for blinds that are reached through another device. It
+only reads the position and the rotation, commands always use the official API. The
+*Poll success rate* counts such an answer as a success, the diagnostics show how many
+there were.
 
-The key of this interface is read from the web page of the gateway during the first
-setup, which takes about 25 seconds, and stored. It is only read again when it does not
-work any more, for example after a firmware update.
+The option is off by default. After you turn it on, the key of this interface is read
+from the web page of the gateway in the background, which takes about 25 seconds, and
+stored. It is only read again when it does not work any more, for example after a
+firmware update.
 
 This interface is not documented and a firmware update can change it. If it rejects
 three requests in a row or its answers are not understood, also with a key that was
 read again, a notice under *Settings > Repairs* explains how to report it. The
-integration goes on without it, and the notice disappears once it works again. The
-option above switches the interface off.
+integration goes on without it, and the notice disappears once it works again. Turn
+the option off to stop using the interface.
 
 ### Ask at once
 

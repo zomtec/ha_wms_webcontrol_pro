@@ -2,7 +2,6 @@
   "config": {
     "step": {
       "user": {
-        "description": "Die Ersteinrichtung kann etwa eine halbe Minute dauern. Die Integration liest dabei einmalig den Schlüssel des Webinterfaces aus dem Gateway aus und speichert ihn.",
         "data": {
           "host": "Host"
         },
@@ -37,7 +36,7 @@
           "web_interface_fallback": "Webinterface nutzen, wenn der Funkkanal belegt ist"
         },
         "data_description": {
-          "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen."
+          "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen. Nach dem Einschalten liest die Integration den Schlüssel dieser Schnittstelle einmalig im Hintergrund aus dem Gateway aus, das dauert etwa eine halbe Minute."
         }
       }
     }
