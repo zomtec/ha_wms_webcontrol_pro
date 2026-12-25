@@ -29,6 +29,18 @@
       "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "web_interface_fallback": "Webinterface nutzen, wenn der Funkkanal belegt ist"
+        },
+        "data_description": {
+          "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen."
+        }
+      }
+    }
+  },
   "exceptions": {
     "cannot_connect": {
       "message": "Es konnte keine Verbindung zum WMS WebControl pro unter {host} hergestellt werden."
@@ -38,6 +50,12 @@
     },
     "command_rejected": {
       "message": "Der WMS WebControl pro hat den Befehl für {name} abgelehnt, zum Beispiel weil der Funkkanal belegt ist. Der Befehl wurde nicht erneut gesendet."
+    }
+  },
+  "issues": {
+    "web_interface": {
+      "title": "Das Webinterface von {name} funktioniert nicht wie erwartet",
+      "description": "Der WMS WebControl pro hat mehrere Statusabfragen über sein Webinterface nacheinander abgelehnt oder nicht beantwortet, oder die Antworten waren nicht verständlich. Auch das erneute Auslesen des Schlüssels aus dem Webinterface hat nicht geholfen. Das kann nach einem Firmware-Update des Gateways passieren.\n\nGrund: `{problem}`\n\nDie Raffstores lassen sich weiterhin bedienen, ihre Position wird aber seltener bestätigt.\n\nBitte melde das:\n\n1. Notiere die Firmware-Version des Gateways, sie steht auf seiner Weboberfläche.\n2. Lade die Diagnosedaten unter *Einstellungen > Geräte & Dienste > WMS WebControl pro* herunter.\n3. Erstelle ein Issue auf [GitHub]({issue_tracker}) mit beidem und dem Grund von oben.\n\nWenn du das Webinterface nicht mehr nutzen möchtest, schalte es in den Optionen der Integration aus. Dieser Hinweis verschwindet von selbst, sobald das Webinterface wieder funktioniert."
     }
   },
   "device": {

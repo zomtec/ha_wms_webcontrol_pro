@@ -14,7 +14,13 @@ from homeassistant.helpers.typing import ConfigType, Undefined
 from pywmswebcontrolpro.exceptions import WebControlProError
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
-from .const import DOMAIN, MANUFACTURER, STATUS_REQUEST_SPACING
+from .const import (
+    CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_WEB_INTERFACE_FALLBACK,
+    DOMAIN,
+    MANUFACTURER,
+    STATUS_REQUEST_SPACING,
+)
 from .coordinator import (
     WebControlProConfigEntry,
     WebControlProCoordinator,
@@ -57,6 +63,9 @@ async def async_setup_entry(
         async_get_clientsession(hass),
         str(_storage_dir(hass, entry)),
         request_spacing=STATUS_REQUEST_SPACING,
+        web_interface_fallback=entry.options.get(
+            CONF_WEB_INTERFACE_FALLBACK, DEFAULT_WEB_INTERFACE_FALLBACK
+        ),
     )
 
     try:

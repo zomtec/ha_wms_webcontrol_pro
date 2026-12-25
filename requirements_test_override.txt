@@ -5,3 +5,5 @@ sqlalchemy==2.1.9
 # habluetooth 10 dropped util.recover_adapter, which mock_bluetooth_adapters of the test package 0.13.375 patches.
 # Remove once a test package release no longer patches it.
 habluetooth==9.0.0
+# Until the next release of the library.
+pywmswebcontrolpro @ git+https://github.com/zomtec/pywmswebcontrolpro@master
