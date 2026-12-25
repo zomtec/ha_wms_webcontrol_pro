@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0pre1
+
+Added:
+
+- New diagnostic sensor *Missed drives* for each destination with a cover. It counts the
+  drives after which nothing has moved, neither the position nor the slats. Each one is
+  also logged as a warning and listed in the diagnostics. The drive is not repeated.
+
+Changed:
+
+- Requires `pywmswebcontrolpro` 1.2.0rc1.
+
 ## 1.1.0
 
 Added:
