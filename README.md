@@ -169,7 +169,7 @@ a load) is a device that is connected to it.
 | Switch | Loads |
 | Scene | Scenes of the gateway, attached to the device of their room, without a room to the gateway |
 | Binary sensor | Connectivity of the gateway, problem of each destination |
-| Sensor | Polling statistics of the gateway and of each destination |
+| Sensor | Polling statistics of the gateway and of each destination, missed drives of each cover |
 
 An awning with a valance has two covers, one for each drive, the second one is named
 *Valance*. The valance has its own travel times. A stop of either cover stops both, and
@@ -207,6 +207,14 @@ problems of one component. A request counts as not successful when the radio cha
 was busy, the gateway had no data for the destination or did not answer. The
 statistics start again with every restart of Home Assistant, they stay available
 while the gateway does not answer.
+
+Each destination with a cover has the sensor *Missed drives*, enabled by default. It
+counts the drives after which the next status shows that nothing has moved, neither the
+position nor the slats. The log then contains a warning and the diagnostics list the last
+20 of them. The drive is not repeated. A drive that a wind alarm blocks looks the same and
+is counted as well. Only drives of 10 % or more from a measured position are checked, and
+only if a status follows within five minutes. The count starts again with every restart
+of Home Assistant.
 
 ### Covers
 
