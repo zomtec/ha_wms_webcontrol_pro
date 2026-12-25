@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0pre1
 
 Added:
 
@@ -10,7 +10,7 @@ Added:
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 1.2.0.
+- Requires `pywmswebcontrolpro` 1.2.0rc1.
 
 ## 1.1.0
 
