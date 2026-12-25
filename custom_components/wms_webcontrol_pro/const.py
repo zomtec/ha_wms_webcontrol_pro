@@ -21,6 +21,11 @@ RETRY_AFTER_FAILURE = 60.0
 # commands for several destinations fall together and are spread by it.
 STATUS_REQUEST_SPACING = 10.0
 
+# Option: ask over the interface of the web page when the radio channel is busy.
+CONF_WEB_INTERFACE_FALLBACK = "web_interface_fallback"
+DEFAULT_WEB_INTERFACE_FALLBACK = False
+ISSUE_TRACKER = "https://github.com/zomtec/ha_wms_webcontrol_pro/issues"
+
 SERVICE_SET_COVER_POSITION_AND_TILT = "set_cover_position_and_tilt"
 
 # How often the calculated position of a running drive is written.

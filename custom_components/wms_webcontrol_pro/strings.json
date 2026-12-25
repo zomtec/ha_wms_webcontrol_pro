@@ -29,6 +29,18 @@
       "reconfigure_successful": "Reconfiguration was successful"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "web_interface_fallback": "Use the web interface when the radio channel is busy"
+        },
+        "data_description": {
+          "web_interface_fallback": "Asks a blind for its status once more over the interface of the gateway's web page when the normal request is answered with \"radio busy\". It only reads, commands are not affected. After you turn it on, the integration reads the key of this interface from the gateway once in the background, which takes about half a minute."
+        }
+      }
+    }
+  },
   "exceptions": {
     "cannot_connect": {
       "message": "Cannot connect to the WMS WebControl pro at {host}."
@@ -38,6 +50,12 @@
     },
     "command_rejected": {
       "message": "The WMS WebControl pro rejected the command for {name}, for example because the radio channel is busy. The command was not sent again."
+    }
+  },
+  "issues": {
+    "web_interface": {
+      "title": "The web interface of {name} does not work as expected",
+      "description": "The WMS WebControl pro did not accept or not answer several status requests over its web interface in a row, or the answers could not be understood. Reading the key of the web interface from the gateway again did not help either. This can happen after a firmware update of the gateway.\n\nReason: `{problem}`\n\nBlinds can still be operated, but their position is confirmed less often.\n\nPlease report this:\n\n1. Note the firmware version of the gateway, it is shown on its web page.\n2. Download the diagnostics in *Settings > Devices & services > WMS WebControl pro*.\n3. Create an issue at [GitHub]({issue_tracker}) with both and the reason above.\n\nTo stop using the web interface, turn it off in the options of the integration. This notice disappears by itself once the web interface works again."
     }
   },
   "device": {

@@ -14,7 +14,13 @@ from homeassistant.helpers.typing import ConfigType, Undefined
 from pywmswebcontrolpro.exceptions import WebControlProError
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
-from .const import DOMAIN, MANUFACTURER, STATUS_REQUEST_SPACING
+from .const import (
+    CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_WEB_INTERFACE_FALLBACK,
+    DOMAIN,
+    MANUFACTURER,
+    STATUS_REQUEST_SPACING,
+)
 from .coordinator import (
     WebControlProConfigEntry,
     WebControlProCoordinator,
@@ -57,6 +63,9 @@ async def async_setup_entry(
         async_get_clientsession(hass),
         str(_storage_dir(hass, entry)),
         request_spacing=STATUS_REQUEST_SPACING,
+        web_interface_fallback=entry.options.get(
+            CONF_WEB_INTERFACE_FALLBACK, DEFAULT_WEB_INTERFACE_FALLBACK
+        ),
     )
 
     try:
@@ -90,6 +99,12 @@ async def async_setup_entry(
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = WebControlProData(hub, coordinator)
     entry.async_on_unload(coordinator.async_stop)
+
+    # Reading the key takes half a minute if none is stored. Without the
+    # option this does nothing, a change of the option reloads the entry.
+    entry.async_create_background_task(
+        hass, hub.prepare_web_interface(), name=f"{DOMAIN} web interface"
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

@@ -24,6 +24,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 HOST = "webcontrol"
 # The hub is reachable under any host name in the tests.
 COMMAND_URL = re.compile(r"^http://[^/]+/commonCommand$")
+WEB_INTERFACE_URL = re.compile(r"^http://[^/]+/(info|postMessage)$")
 ENTRY_ID = "01JWMSPRO00000000000000000"
 # Answer for a destination without a status fixture: the hub knows nothing.
 NO_STATUS: dict[str, Any] = {"details": []}
@@ -92,11 +93,19 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 @pytest.fixture(autouse=True)
 def no_request_spacing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Do not wait between status requests or after commands in tests."""
+    """Do not wait between status requests or after commands in tests.
+
+    The tests jump over the time of a drive, the clock of the library does not.
+    """
     monkeypatch.setattr(
         "custom_components.wms_webcontrol_pro.STATUS_REQUEST_SPACING", 0
     )
     monkeypatch.setattr("pywmswebcontrolpro.webcontrol.DEFAULT_COMMAND_SPACING", 0)
+    monkeypatch.setattr("pywmswebcontrolpro.web_interface.WEB_INTERFACE_SPACING", 0)
+    monkeypatch.setattr(
+        "pywmswebcontrolpro.webcontrol.WebControlPro._start_movement",
+        lambda *args: None,
+    )
 
 
 @pytest.fixture
@@ -153,4 +162,7 @@ def gateway(
         statuses[status["details"][0]["destinationId"]] = [status]
     fake = FakeGateway(config, statuses)
     aioclient_mock.post(COMMAND_URL, side_effect=fake.handle)
+    # A gateway whose web interface rejects every request.
+    aioclient_mock.get(WEB_INTERFACE_URL, status=400)
+    aioclient_mock.post(WEB_INTERFACE_URL, status=400)
     return fake

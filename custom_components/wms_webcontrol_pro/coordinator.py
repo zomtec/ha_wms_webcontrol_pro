@@ -9,6 +9,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -24,6 +25,7 @@ from pywmswebcontrolpro.webcontrol import WebControlPro
 from .const import (
     BASE_POLL_INTERVAL,
     DOMAIN,
+    ISSUE_TRACKER,
     MIN_POLL_INTERVAL,
     RETRY_AFTER_FAILURE,
     STARTUP_POLL_INTERVAL,
@@ -85,6 +87,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         self._attempts: dict[PollTarget, float] = {}
         self.devices = HubDevices(hass, entry, hub)
         self._configuration_warned = False
+        self._web_interface_issue = f"web_interface_{entry.entry_id}"
 
     def _update_failed(self) -> UpdateFailed:
         """Return the error for a hub that does not answer."""
@@ -238,6 +241,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         """
         outcome: RefreshOutcome = await self.hub.dests[dest_id].refresh(cause=cause)
         self._attempts[dest_id] = monotonic()
+        self._async_update_web_interface_issue()
         if outcome.follow_up is not None:
             self.async_schedule_refresh(dest_id, outcome.follow_up, FOLLOW_UP_KEY)
         if (
@@ -246,6 +250,31 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         ):
             raise self._update_failed()
         return outcome
+
+    @callback
+    def _async_update_web_interface_issue(self) -> None:
+        """Show a repair issue while the web interface of the hub is not usable.
+
+        Its interface is not documented, a new firmware can change it. Only
+        the library can be adapted to that, so the user is asked to report it.
+        """
+        if (problem := self.hub.web_interface_problem) is None or self._stopped:
+            ir.async_delete_issue(self.hass, DOMAIN, self._web_interface_issue)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._web_interface_issue,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            learn_more_url=ISSUE_TRACKER,
+            translation_key="web_interface",
+            translation_placeholders={
+                "name": self.config_entry.title,
+                "problem": problem,
+                "issue_tracker": ISSUE_TRACKER,
+            },
+        )
 
     def async_polling_diagnostics(self) -> dict[str, Any]:
         """Return the state of the regular requests for the diagnostics."""
@@ -392,5 +421,6 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         """Cancel all pending requests and plan no new ones."""
         self._stopped = True
         self._async_cancel_retry()
+        ir.async_delete_issue(self.hass, DOMAIN, self._web_interface_issue)
         for dest_id in {pending_id for pending_id, _ in self._pending}:
             self.async_cancel_refresh(dest_id)

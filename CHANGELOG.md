@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0pre1
+
+Added:
+
+- New option *Use the web interface when the radio channel is busy*, off by default. A
+  blind whose status request is answered with radio busy is then asked once more over
+  the interface of the web page of the gateway, which gets an answer far more often. It
+  only reads, commands are not affected. The key of this interface is read from the
+  gateway once in the background after the option is turned on, and again when a
+  firmware update has changed it.
+- A repair issue tells when this interface does not work any more, also with a key that
+  was read again, and how to report it.
+
+Changed:
+
+- Requires `pywmswebcontrolpro` 1.1.0rc1.
+- No status is requested from any component while a cover drives. The request waits for
+  the end of the calculated drive, or two minutes after a drive without a travel time
+  and after a scene.
+
 ## 1.0.0
 
 First stable version. It contains all changes since 0.8.0, from now on the versions

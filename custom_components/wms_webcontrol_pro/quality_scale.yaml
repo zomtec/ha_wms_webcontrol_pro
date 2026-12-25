@@ -27,9 +27,7 @@ rules:
   # Silver
   action-exceptions: done
   config-entry-unloading: done
-  docs-configuration-parameters:
-    status: exempt
-    comment: The integration has no options, the settings are number entities.
+  docs-configuration-parameters: done
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
@@ -62,9 +60,7 @@ rules:
   exception-translations: done
   icon-translations: done
   reconfiguration-flow: done
-  repair-issues:
-    status: exempt
-    comment: There is no error that the user can fix in Home Assistant, a gateway that does not answer is shown by unavailable entities.
+  repair-issues: done
   stale-devices: done
 
   # Platinum

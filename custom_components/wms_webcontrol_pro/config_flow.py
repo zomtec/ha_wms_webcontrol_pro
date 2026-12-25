@@ -11,8 +11,10 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
@@ -21,18 +23,39 @@ from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from pywmswebcontrolpro.exceptions import WebControlProError
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
-from .const import DOMAIN, SUGGESTED_HOST
+from .const import (
+    CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_WEB_INTERFACE_FALLBACK,
+    DOMAIN,
+    SUGGESTED_HOST,
+)
 from .devices import hub_identifiers
 
 _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
+OPTIONS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(
+            CONF_WEB_INTERFACE_FALLBACK, default=DEFAULT_WEB_INTERFACE_FALLBACK
+        ): bool
+    }
+)
 
 
 class WebControlProConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for a WMS WebControl pro hub."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    @override
+    def async_get_options_flow(
+        config_entry: ConfigEntry,
+    ) -> WebControlProOptionsFlow:
+        """Return the options flow."""
+        return WebControlProOptionsFlow()
 
     @override
     async def async_step_dhcp(
@@ -174,3 +197,20 @@ class WebControlProConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return True if the hub has nothing in common with the entry."""
         known = self._entry_identifiers(entry)
         return bool(known) and known.isdisjoint(hub_identifiers(hub))
+
+
+class WebControlProOptionsFlow(OptionsFlowWithReload):
+    """Handle the options of a hub, a change reloads the entry."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle the only step."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA, self.config_entry.options
+            ),
+        )

@@ -124,8 +124,15 @@ Assistant.
 | --- | --- |
 | Host | Host name or IP address of the WMS WebControl pro, `webcontrol` is suggested. |
 
-A gateway that is set up once cannot be set up a second time. The integration has no
-options, all settings (travel times, rotation limits) are number entities.
+A gateway that is set up once cannot be set up a second time.
+
+### Options
+
+| Option | Description |
+| --- | --- |
+| Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. See [Radio channel busy](#radio-channel-busy). |
+
+All other settings (travel times, rotation limits) are number entities.
 
 To change the host later, use *Reconfigure* in the menu of the entry. The setup refuses
 a gateway that has none of the components and rooms of the entry.
@@ -334,7 +341,13 @@ needs only one command and does not depend on travel times or timing. Fields:
 
 The gateway is a radio gateway, every status request puts traffic on the radio channel.
 One coordinator per gateway therefore asks each destination only rarely (every 30
-minutes) and never repeats a request when the radio channel is busy.
+minutes).
+
+The gateway handles one radio job at a time. While a cover drives, no component is asked
+for its status, the position is calculated. A request that is due waits for the end of
+the drive, or two minutes after a drive without a travel time and after a scene.
+Commands do not wait for it. A drive that was started with a wall transmitter is not
+known and holds nothing back.
 
 The regular requests never come in a burst. The 30 minutes are shared evenly by the
 gateway (its configuration) and the destinations, and each time one of them is asked,
@@ -363,9 +376,32 @@ The status is also asked after a command that failed or that Home Assistant canc
 for example when a script is stopped, because the gateway may still have run it. After a
 failed or cancelled scene every component is asked, as after a successful one.
 
-The action `homeassistant.update_entity` asks for the status right away. Use it to get
-the state after an operation with a wall transmitter or the WMS app, for example in an
-automation:
+### Radio channel busy
+
+A status request that the gateway answers with "radio busy" is not repeated. With the
+option *Use the web interface when the radio channel is busy* the integration asks once
+over the interface of the web page of the gateway instead, only for blinds. This gets an
+answer far more often, above all for blinds that are reached through another device. It
+only reads the position and the rotation, commands always use the official API. The
+*Poll success rate* counts such an answer as a success, the diagnostics show how many
+there were.
+
+The option is off by default. After you turn it on, the key of this interface is read
+from the web page of the gateway in the background, which takes about 25 seconds, and
+stored. It is only read again when it does not work any more, for example after a
+firmware update.
+
+This interface is not documented and a firmware update can change it. If it rejects
+three requests in a row or its answers are not understood, also with a key that was
+read again, a notice under *Settings > Repairs* explains how to report it. The
+integration goes on without it, and the notice disappears once it works again. Turn
+the option off to stop using the interface.
+
+### Ask at once
+
+The action `homeassistant.update_entity` asks for the status, during a drive after its
+end. Use it to get the state after an operation with a wall transmitter or the WMS app,
+for example in an automation:
 
 ```yaml
 triggers:
@@ -440,9 +476,8 @@ example when the radio channel is busy, and is not sent again. For awnings read
   outside Home Assistant, for example with a wall transmitter, are noticed with the
   next status request, the regular request is made every 30 minutes. See
   [Data updates](#data-updates) for how to ask at once.
-- The radio channel can be busy. The integration then skips the request instead of
-  repeating it, the position is checked again after the next command or the next
-  regular request.
+- The radio channel can be busy. If the web interface has no answer either, the
+  position is checked again after the next command or the next regular request.
 - Without travel times the position of a moving cover is not shown. The target position
   is shown at once.
 - Only one Home Assistant integration should control a gateway. Do not set up the gateway
@@ -491,8 +526,9 @@ The library stores its data in the directory `.storage/wms_webcontrol_pro-<entry
 Each device has a directory of its own there, named by the id of its destination, with
 two files: `settings.json` holds the travel times and the rotation limits that were set
 or learned, `state.json` the last known percentage and rotation of the cover, in the
-values of the gateway. A device without such data has no directory. The whole directory
-is removed when the config entry is removed.
+values of the gateway. A device without such data has no directory. The file
+`web_interface.json` next to these directories holds the key of the web interface of the
+gateway. The whole directory is removed when the config entry is removed.
 
 ## Acknowledgments
 
