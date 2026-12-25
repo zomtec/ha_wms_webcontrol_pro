@@ -1,19 +1,6 @@
 # Changelog
 
-## 1.1.0pre2
-
-Changed:
-
-- Requires `pywmswebcontrolpro` 1.1.0rc2.
-
-Fixed:
-
-- With the option *Use the web interface when the radio channel is busy*, a blind that is
-  asked over the web interface comes before the waiting status requests to other
-  components. After several blinds drove at the same time, their positions were
-  confirmed late.
-
-## 1.1.0pre1
+## 1.1.0
 
 Added:
 
@@ -28,7 +15,7 @@ Added:
 
 Changed:
 
-- Requires `pywmswebcontrolpro` 1.1.0rc1.
+- Requires `pywmswebcontrolpro` 1.1.0.
 - No status is requested from any component while a cover drives. The request waits for
   the end of the calculated drive, or two minutes after a drive without a travel time
   and after a scene.

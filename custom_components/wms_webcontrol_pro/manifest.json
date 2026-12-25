@@ -10,6 +10,6 @@
   "issue_tracker": "https://github.com/zomtec/ha_wms_webcontrol_pro/issues",
   "loggers": ["pywmswebcontrolpro"],
   "quality_scale": "platinum",
-  "requirements": ["pywmswebcontrolpro==1.1.0rc2"],
-  "version": "1.1.0pre2"
+  "requirements": ["pywmswebcontrolpro==1.1.0"],
+  "version": "1.1.0"
 }
