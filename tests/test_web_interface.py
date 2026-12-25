@@ -1,7 +1,10 @@
 """Tests for the repair issue and the option of the web interface of the hub."""
 
+import asyncio
+
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -124,3 +127,45 @@ async def test_option_switches_the_web_interface_off(
     assert before
     assert _web_requests(aioclient_mock) == before
     assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is None
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (CoreState.running, ConfigEntryState.SETUP_IN_PROGRESS),
+        (CoreState.starting, ConfigEntryState.LOADED),
+    ],
+)
+async def test_only_the_start_does_not_wait_for_the_key(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    monkeypatch: pytest.MonkeyPatch,
+    state: CoreState,
+    expected: ConfigEntryState,
+) -> None:
+    """The key is read during the setup, but Home Assistant starts without it."""
+    reading = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def prepare(hub: WebControlPro) -> bool:
+        reading.set()
+        await finish.wait()
+        return True
+
+    monkeypatch.setattr(WebControlPro, "prepare_web_interface", prepare)
+    hass.set_state(state)
+    mock_config_entry.add_to_hass(hass)
+
+    setup = hass.async_create_task(
+        hass.config_entries.async_setup(mock_config_entry.entry_id)
+    )
+    await reading.wait()
+    done, _ = await asyncio.wait((setup,), timeout=0.5)
+
+    assert mock_config_entry.state is expected
+    assert bool(done) is (expected is ConfigEntryState.LOADED)
+
+    finish.set()
+    assert await setup
+    assert mock_config_entry.state is ConfigEntryState.LOADED

@@ -2,6 +2,7 @@
   "config": {
     "step": {
       "user": {
+        "description": "Die Ersteinrichtung kann etwa eine halbe Minute dauern. Die Integration liest dabei einmalig den Schlüssel des Webinterfaces aus dem Gateway aus und speichert ihn.",
         "data": {
           "host": "Host"
         },

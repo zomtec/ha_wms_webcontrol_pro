@@ -2,6 +2,7 @@
   "config": {
     "step": {
       "user": {
+        "description": "The first setup can take about half a minute. The integration reads the key of the web interface from the gateway once and stores it.",
         "data": {
           "host": "Host"
         },

@@ -116,7 +116,10 @@ Assistant.
    search for *WMS WebControl pro*.
 2. Enter the host name or IP address of the gateway. The setup checks that the gateway
    answers.
-3. Finish the dialog. The gateway and its components appear as devices.
+3. Finish the dialog. The first setup of a gateway with blinds can take about half a
+   minute, the integration reads the key of the web interface once (see
+   [Radio channel busy](#radio-channel-busy)). Then the gateway and its components
+   appear as devices.
 
 ### Installation parameters
 
@@ -385,9 +388,9 @@ another device. It only reads the position and the rotation, commands always use
 official API. The *Poll success rate* counts such an answer as a success, the
 diagnostics show how many there were.
 
-The key of this interface is read from the web page of the gateway when it is needed
-for the first time after a start, which takes about 25 seconds, and again when a
-firmware update has changed it.
+The key of this interface is read from the web page of the gateway during the first
+setup, which takes about 25 seconds, and stored. It is only read again when it does not
+work any more, for example after a firmware update.
 
 This interface is not documented and a firmware update can change it. If it rejects
 three requests in a row or its answers are not understood, also with a key that was
@@ -524,8 +527,9 @@ The library stores its data in the directory `.storage/wms_webcontrol_pro-<entry
 Each device has a directory of its own there, named by the id of its destination, with
 two files: `settings.json` holds the travel times and the rotation limits that were set
 or learned, `state.json` the last known percentage and rotation of the cover, in the
-values of the gateway. A device without such data has no directory. The whole directory
-is removed when the config entry is removed.
+values of the gateway. A device without such data has no directory. The file
+`web_interface.json` next to these directories holds the key of the web interface of the
+gateway. The whole directory is removed when the config entry is removed.
 
 ## Acknowledgments
 
