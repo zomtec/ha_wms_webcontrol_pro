@@ -145,9 +145,6 @@
       "last-successful-poll": {
         "name": "Letzte erfolgreiche Abfrage"
       },
-      "missed-drives": {
-        "name": "Nicht ausgeführte Fahrten"
-      },
       "poll-success-rate": {
         "name": "Erfolgsquote der Abfragen"
       }

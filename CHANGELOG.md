@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0pre1
+## 1.2.0
 
 Changed:
 
@@ -8,19 +8,8 @@ Changed:
   limits of the slats are read from the web interface of the gateway and stored. The
   entities *Minimum rotation*, *Maximum rotation* and *Reset rotation range* are removed
   while the option is turned on. Limits that were set before are replaced.
-- Requires `pywmswebcontrolpro` 1.3.0rc1.
-
-## 1.2.0pre1
-
-Added:
-
-- New diagnostic sensor *Missed drives* for each destination with a cover. It counts the
-  drives after which nothing has moved, neither the position nor the slats. Each one is
-  also logged as a warning and listed in the diagnostics. The drive is not repeated.
-
-Changed:
-
-- Requires `pywmswebcontrolpro` 1.2.0rc1.
+  Automations and scripts that use these entities have to be adapted.
+- Requires `pywmswebcontrolpro` 1.2.0.
 
 ## 1.1.0
 

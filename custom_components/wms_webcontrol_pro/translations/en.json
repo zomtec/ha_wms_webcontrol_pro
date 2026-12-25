@@ -145,9 +145,6 @@
       "last-successful-poll": {
         "name": "Last successful poll"
       },
-      "missed-drives": {
-        "name": "Missed drives"
-      },
       "poll-success-rate": {
         "name": "Poll success rate"
       }

@@ -85,15 +85,12 @@ async def async_setup_entry(
 
 def _entities(
     coordinator: WebControlProCoordinator, dest: Destination
-) -> list[SensorEntity]:
+) -> list[WebControlProDestinationSensor]:
     """Return the sensors of a destination."""
-    entities: list[SensorEntity] = [
+    return [
         WebControlProDestinationSensor(coordinator, dest, description)
         for description in DESTINATION_SENSORS
     ]
-    if dest.covers:
-        entities.append(WebControlProMissedDrivesSensor(coordinator, dest))
-    return entities
 
 
 class WebControlProHubSensor(WebControlProHubEntity, SensorEntity):
@@ -148,32 +145,3 @@ class WebControlProDestinationSensor(WebControlProEntity, SensorEntity):
     def native_value(self) -> float | datetime | None:
         """Return the value of the statistics of the library."""
         return self.entity_description.value_fn(self._dest.stats)
-
-
-class WebControlProMissedDrivesSensor(WebControlProEntity, SensorEntity):
-    """Drives of a destination after which the status shows no movement.
-
-    Enabled by default: they are too rare to turn the sensor on afterwards.
-    """
-
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_state_class = SensorStateClass.TOTAL_INCREASING
-    _attr_translation_key = "missed-drives"
-
-    def __init__(
-        self, coordinator: WebControlProCoordinator, dest: Destination
-    ) -> None:
-        """Initialize the sensor of a destination."""
-        super().__init__(coordinator, dest, "missed-drives")
-
-    @property
-    @override
-    def available(self) -> bool:
-        """Return True, the count is known while the hub is silent."""
-        return True
-
-    @property
-    @override
-    def native_value(self) -> int:
-        """Return the drives of all covers of the destination that were missed."""
-        return sum(cover.drive_stats.missed for cover in self._dest.covers.values())
