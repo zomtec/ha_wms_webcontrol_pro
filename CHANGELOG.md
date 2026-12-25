@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0pre2
+
+Changed:
+
+- Requires `pywmswebcontrolpro` 1.1.0rc2.
+
+Fixed:
+
+- With the option *Use the web interface when the radio channel is busy*, a blind that is
+  asked over the web interface comes before the waiting status requests to other
+  components. After several blinds drove at the same time, their positions were
+  confirmed late.
+
 ## 1.1.0pre1
 
 Added:
