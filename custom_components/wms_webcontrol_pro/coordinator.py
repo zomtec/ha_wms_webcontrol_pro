@@ -73,7 +73,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
     ) -> None:
         """Initialize the coordinator."""
         base_interval = timedelta(
-            minutes=int(entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
+            minutes=entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)
         )
         super().__init__(
             hass,

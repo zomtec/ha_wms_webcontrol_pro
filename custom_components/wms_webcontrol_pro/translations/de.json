@@ -38,7 +38,7 @@
         },
         "data_description": {
           "web_interface_fallback": "Fragt den Status eines Raffstores einmal über die Schnittstelle der Weboberfläche des Gateways nach, wenn die normale Abfrage mit „radio busy“ beantwortet wird. Es wird nur gelesen, Befehle sind nicht betroffen. Auch die Rotationsgrenzen der Lamellen werden dort gelesen, ihre Zahlen-Entitäten und die Taste zum Zurücksetzen entfallen dann. Nach dem Einschalten liest die Integration den Schlüssel dieser Schnittstelle einmalig im Hintergrund aus dem Gateway aus, das dauert etwa eine halbe Minute.",
-          "poll_interval": "Zeit, in der das Gateway und jedes seiner Geräte einmal abgefragt werden, gleichmäßig verteilt. Eine kürzere Zeit zeigt Änderungen von außerhalb von Home Assistant früher an, verursacht aber mehr Funkverkehr. Abfragen nach Befehlen sind nicht betroffen."
+          "poll_interval": "Zeit, in der das Gateway und jedes seiner Geräte einmal abgefragt werden, gleichmäßig verteilt, von 1 bis 1440 Minuten. Eine kürzere Zeit zeigt Änderungen von außerhalb von Home Assistant früher an, verursacht aber mehr Funkverkehr. Abfragen nach Befehlen sind nicht betroffen."
         }
       }
     }
@@ -168,19 +168,6 @@
           "name": "Neigung",
           "description": "Zielneigung der Lamellen."
         }
-      }
-    }
-  },
-  "selector": {
-    "poll_interval": {
-      "options": {
-        "5": "5 Minuten",
-        "10": "10 Minuten",
-        "15": "15 Minuten",
-        "20": "20 Minuten",
-        "30": "30 Minuten",
-        "45": "45 Minuten",
-        "60": "60 Minuten"
       }
     }
   }

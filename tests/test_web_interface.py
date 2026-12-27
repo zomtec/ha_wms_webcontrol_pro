@@ -160,7 +160,7 @@ async def test_default_options(
 
     assert result["data_schema"]({}) == {
         CONF_WEB_INTERFACE_FALLBACK: False,
-        CONF_POLL_INTERVAL: "30",
+        CONF_POLL_INTERVAL: 30,
     }
 
 

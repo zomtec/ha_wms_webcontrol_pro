@@ -5,7 +5,7 @@
 Added:
 
 - New option *Polling interval*: the time in which the gateway and each destination are
-  asked once, from 5 to 60 minutes. The default stays at 30 minutes.
+  asked once, from 1 to 1440 minutes. The default stays at 30 minutes.
 
 ## 1.3.0pre2
 

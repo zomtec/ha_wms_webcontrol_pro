@@ -38,7 +38,7 @@
         },
         "data_description": {
           "web_interface_fallback": "Asks a blind for its status once more over the interface of the gateway's web page when the normal request is answered with \"radio busy\". It only reads, commands are not affected. The rotation limits of the slats are read there as well, their number entities and the reset button are removed. After you turn it on, the integration reads the key of this interface from the gateway once in the background, which takes about half a minute.",
-          "poll_interval": "Time in which the gateway and each of its devices are asked once, evenly spread. A shorter time shows changes made outside Home Assistant sooner, but causes more radio traffic. Requests after commands are not affected."
+          "poll_interval": "Time in which the gateway and each of its devices are asked once, evenly spread, from 1 to 1440 minutes. A shorter time shows changes made outside Home Assistant sooner, but causes more radio traffic. Requests after commands are not affected."
         }
       }
     }
@@ -168,19 +168,6 @@
           "name": "Tilt position",
           "description": "Target tilt position."
         }
-      }
-    }
-  },
-  "selector": {
-    "poll_interval": {
-      "options": {
-        "5": "5 minutes",
-        "10": "10 minutes",
-        "15": "15 minutes",
-        "20": "20 minutes",
-        "30": "30 minutes",
-        "45": "45 minutes",
-        "60": "60 minutes"
       }
     }
   }

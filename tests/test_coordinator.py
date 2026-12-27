@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -234,14 +234,31 @@ async def test_polling_interval_is_an_option(
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POLL_INTERVAL: "10"}
+        result["flow_id"], {CONF_POLL_INTERVAL: 12}
     )
     await hass.async_block_till_done()
     await fire_regular_polls(hass, mock_config_entry, len(DEST_IDS))
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     coordinator = mock_config_entry.runtime_data.coordinator
-    assert coordinator.update_interval == timedelta(minutes=10) / TARGETS
+    assert coordinator.update_interval == timedelta(minutes=12) / TARGETS
+
+
+@pytest.mark.parametrize("minutes", [0, 1441])
+async def test_polling_interval_outside_the_limits_is_rejected(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    minutes: int,
+) -> None:
+    """The dialog only takes 1 to 1440 minutes."""
+    assert await setup_config_entry(hass, mock_config_entry, startup_polls=False)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_POLL_INTERVAL: minutes}
+        )
 
 
 async def test_interval_has_a_lower_limit(

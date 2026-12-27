@@ -11,8 +11,10 @@ MANUFACTURER = "WAREMA Renkhoff SE"
 # Option: minutes in which the hub and each destination are asked once, evenly
 # spread. The hub is a radio gateway, a long interval keeps the radio traffic low.
 CONF_POLL_INTERVAL = "poll_interval"
-POLL_INTERVALS = ["5", "10", "15", "20", "30", "45", "60"]
-DEFAULT_POLL_INTERVAL = "30"
+DEFAULT_POLL_INTERVAL = 30
+MIN_POLL_INTERVAL_MINUTES = 1
+# The poll success rate covers 24 hours, a longer interval leaves it without data.
+MAX_POLL_INTERVAL_MINUTES = 1440
 # Shortest time between two regular requests, for hubs with many destinations.
 MIN_POLL_INTERVAL = timedelta(seconds=10)
 # Time between two requests while a destination was not asked yet after the start.

@@ -131,7 +131,7 @@ A gateway that is set up once cannot be set up a second time.
 | Option | Description |
 | --- | --- |
 | Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. Also reads the rotation limits of the slats there. See [Radio channel busy](#radio-channel-busy) and [Slat rotation](#slat-rotation). |
-| Polling interval | Time in which the gateway and each destination are asked once: 5, 10, 15, 20, 30, 45 or 60 minutes, 30 by default. A shorter time means more radio traffic. See [Data updates](#data-updates). |
+| Polling interval | Time in which the gateway and each destination are asked once, from 1 to 1440 minutes, 30 by default. A shorter time means more radio traffic. See [Data updates](#data-updates). |
 
 All other settings (travel times, rotation limits) are number entities. With the web
 interface turned on, the rotation limits have none.
