@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.wms_webcontrol_pro.const import (
+    CONF_POLL_INTERVAL,
     CONF_WEB_INTERFACE_FALLBACK,
     DOMAIN,
     ISSUE_TRACKER,
@@ -150,14 +151,17 @@ async def test_web_interface_is_only_used_with_the_option(
     assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is None
 
 
-async def test_option_is_off_by_default(
+async def test_default_options(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
 ) -> None:
     assert await setup_config_entry(hass, mock_config_entry, startup_polls=False)
 
     result = await hass.config_entries.options.async_init(ENTRY_ID)
 
-    assert result["data_schema"]({}) == {CONF_WEB_INTERFACE_FALLBACK: False}
+    assert result["data_schema"]({}) == {
+        CONF_WEB_INTERFACE_FALLBACK: False,
+        CONF_POLL_INTERVAL: "30",
+    }
 
 
 async def test_key_is_read_in_the_background(

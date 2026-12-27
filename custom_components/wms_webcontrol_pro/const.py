@@ -8,9 +8,11 @@ SUGGESTED_HOST = "webcontrol"
 ATTRIBUTION = "Data provided by WMS WebControl pro API"
 MANUFACTURER = "WAREMA Renkhoff SE"
 
-# The hub is a radio gateway, a long interval keeps the radio traffic low. The
-# hub and each destination are asked once in this time, evenly spread over it.
-BASE_POLL_INTERVAL = timedelta(minutes=30)
+# Option: minutes in which the hub and each destination are asked once, evenly
+# spread. The hub is a radio gateway, a long interval keeps the radio traffic low.
+CONF_POLL_INTERVAL = "poll_interval"
+POLL_INTERVALS = ["5", "10", "15", "20", "30", "45", "60"]
+DEFAULT_POLL_INTERVAL = "30"
 # Shortest time between two regular requests, for hubs with many destinations.
 MIN_POLL_INTERVAL = timedelta(seconds=10)
 # Time between two requests while a destination was not asked yet after the start.
