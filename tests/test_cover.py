@@ -56,7 +56,11 @@ from pywmswebcontrolpro.const import (
     WMS_WebControl_pro_API_actionDescription as ACTION_DESC,
     WMS_WebControl_pro_API_actionType,
 )
-from pywmswebcontrolpro.destination import FOLLOW_UP_DELAY, Destination
+from pywmswebcontrolpro.destination import (
+    FOLLOW_UP_DELAY,
+    UNCONFIRMED_FOLLOW_UP_DELAY,
+    Destination,
+)
 from pywmswebcontrolpro.settings import TravelDirection
 
 from .conftest import COMMAND_URL, FakeGateway
@@ -523,6 +527,43 @@ def _roller_status(percentage: int) -> dict[str, Any]:
             }
         ]
     }
+
+
+@pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)
+@pytest.mark.parametrize(
+    ("commands", "requests"),
+    [pytest.param(1, 2, id="asked once more"), pytest.param(2, 3, id="new command")],
+)
+async def test_missing_confirmation_is_asked_for_once_more(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    clock: FakeClock,
+    commands: int,
+    requests: int,
+) -> None:
+    """Each command gets its request, only the last one a second after a minute."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    gateway.queue_status(ROLLER_ID, {"errors": [0x50005]})
+    gateway.commands.clear()
+    start = dt_util.utcnow()
+
+    for number in range(1, commands + 1):
+        await _call(hass, SERVICE_STOP_COVER, ROLLER)
+        async_fire_time_changed(hass, start + timedelta(seconds=3 * number))
+        await hass.async_block_till_done(wait_background_tasks=True)
+        clock.now += 3
+    for minutes in (1, 2, 3):
+        delay = minutes * (UNCONFIRMED_FOLLOW_UP_DELAY + 5)
+        async_fire_time_changed(hass, start + timedelta(seconds=delay))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    asked = [
+        c
+        for c in gateway.commands_named("getStatus")
+        if c["destinations"] == [ROLLER_ID]
+    ]
+    assert len(asked) == requests
 
 
 @pytest.mark.parametrize("gateway", [ROLLER_SETUP], indirect=True)

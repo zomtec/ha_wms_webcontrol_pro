@@ -1,13 +1,19 @@
 """Tests for the diagnostic entities of the hub and the polling statistics."""
 
+import copy
 import time
 from datetime import timedelta
 
 import pytest
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
+from homeassistant.components.cover import (
+    ATTR_POSITION,
+    DOMAIN as COVER_DOMAIN,
+    SERVICE_SET_COVER_POSITION,
+)
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
+from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -203,6 +209,68 @@ async def test_hub_statistics_combine_all_destinations(
 
     assert float(rate.state) == pytest.approx(100 / DESTINATIONS)
     assert dt_util.parse_datetime(last.state) == last_ok.replace(microsecond=0)
+
+
+@roller_shutter
+@pytest.mark.parametrize(
+    ("measured", "missed"),
+    [pytest.param(100, "1", id="not moved"), pytest.param(99, "0", id="moved")],
+)
+async def test_missed_drives_are_counted(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    monkeypatch: pytest.MonkeyPatch,
+    measured: int,
+    missed: str,
+) -> None:
+    """A drive counts if the status after it shows the start, it is not repeated."""
+    assert await setup_config_entry(hass, mock_config_entry)
+    sensor = _entity_id(hass, SENSOR_DOMAIN, f"{DEST_ID}-missed-drives")
+    assert hass.states.get(sensor).state == "0"
+    data = mock_config_entry.runtime_data
+    # The status would wait for the end of the drive.
+    monkeypatch.setattr(data.hub, "_start_movement", lambda *_: None)
+    status = copy.deepcopy(gateway.statuses[DEST_ID][0])
+    product = status["details"][0]["data"]["productData"][0]
+    product["value"]["percentage"] = measured
+    gateway.queue_status(DEST_ID, status)
+
+    await hass.services.async_call(
+        COVER_DOMAIN,
+        SERVICE_SET_COVER_POSITION,
+        {
+            ATTR_ENTITY_ID: _entity_id(hass, COVER_DOMAIN, str(DEST_ID)),
+            ATTR_POSITION: 100,
+        },
+        blocking=True,
+    )
+    await data.coordinator.async_refresh_destination(DEST_ID)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(sensor).state == missed
+    assert len(gateway.commands_named("action")) == 1
+
+
+@pytest.mark.parametrize("gateway", [SCENE_SETUP], indirect=True)
+@pytest.mark.usefixtures("gateway")
+async def test_only_covers_have_missed_drives(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """A light has no drives."""
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    dests = mock_config_entry.runtime_data.hub.dests
+    assert {
+        dest_id
+        for dest_id in dests
+        if entity_registry.async_get_entity_id(
+            SENSOR_DOMAIN, DOMAIN, f"{dest_id}-missed-drives"
+        )
+    } == {dest_id for dest_id, dest in dests.items() if dest.covers}
+    assert any(not dest.covers for dest in dests.values())
 
 
 @roller_shutter
