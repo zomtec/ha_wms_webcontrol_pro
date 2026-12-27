@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -13,9 +14,8 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.wms_webcontrol_pro.const import (
-    BASE_POLL_INTERVAL,
+    CONF_POLL_INTERVAL,
     DOMAIN,
-    MIN_POLL_INTERVAL,
     RETRY_AFTER_FAILURE,
     STARTUP_POLL_INTERVAL,
 )
@@ -35,8 +35,9 @@ DEST_ID = 18894
 ENTITY_ID = "cover.wohnbereich_wohnebene_alle"
 OTHER_DEST_ID = 116682
 DEST_IDS = [18894, 116682, 172555, 230952, 284942, 328518]
-# The hub and six destinations share the base interval.
+# The hub and six destinations share the polling interval.
 TARGETS = len(DEST_IDS) + 1
+DEFAULT_INTERVAL = timedelta(minutes=30)
 BUSY = {"errors": [0x50005]}
 
 
@@ -81,7 +82,7 @@ async def test_startup_asks_each_destination_once_in_quick_succession(
     assert coordinator.data[DEST_ID].result is RefreshResult.OK
     assert coordinator.data[OTHER_DEST_ID].result is RefreshResult.EMPTY
     assert len(coordinator.data) == len(DEST_IDS)
-    assert coordinator.update_interval == BASE_POLL_INTERVAL / TARGETS
+    assert coordinator.update_interval == DEFAULT_INTERVAL / TARGETS
 
 
 async def test_regular_requests_ask_one_target_in_turn(
@@ -197,7 +198,7 @@ async def test_disabled_device_is_not_asked(
 
     assert DEST_ID not in _asked(gateway)
     assert _asked(gateway)[:2] == ["hub", OTHER_DEST_ID]
-    assert coordinator.update_interval == BASE_POLL_INTERVAL / (TARGETS - 1)
+    assert coordinator.update_interval == DEFAULT_INTERVAL / (TARGETS - 1)
 
 
 async def test_new_destination_is_asked_with_the_next_request(
@@ -213,7 +214,7 @@ async def test_new_destination_is_asked_with_the_next_request(
     }
     assert await setup_config_entry(hass, mock_config_entry)
     coordinator = mock_config_entry.runtime_data.coordinator
-    assert coordinator.update_interval == BASE_POLL_INTERVAL / (TARGETS - 1)
+    assert coordinator.update_interval == DEFAULT_INTERVAL / (TARGETS - 1)
     gateway.config = full_config
     gateway.commands.clear()
 
@@ -222,7 +223,42 @@ async def test_new_destination_is_asked_with_the_next_request(
     await fire_regular_poll(hass, mock_config_entry)
 
     assert _asked(gateway) == ["hub", OTHER_DEST_ID]
-    assert coordinator.update_interval == BASE_POLL_INTERVAL / TARGETS
+    assert coordinator.update_interval == DEFAULT_INTERVAL / TARGETS
+
+
+async def test_polling_interval_is_an_option(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, gateway: FakeGateway
+) -> None:
+    """A changed option reloads the entry and is shared by all targets."""
+    assert await setup_config_entry(hass, mock_config_entry)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_POLL_INTERVAL: 12}
+    )
+    await hass.async_block_till_done()
+    await fire_regular_polls(hass, mock_config_entry, len(DEST_IDS))
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    coordinator = mock_config_entry.runtime_data.coordinator
+    assert coordinator.update_interval == timedelta(minutes=12) / TARGETS
+
+
+@pytest.mark.parametrize("minutes", [0, 1441])
+async def test_polling_interval_outside_the_limits_is_rejected(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    gateway: FakeGateway,
+    minutes: int,
+) -> None:
+    """The dialog only takes 1 to 1440 minutes."""
+    assert await setup_config_entry(hass, mock_config_entry, startup_polls=False)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_POLL_INTERVAL: minutes}
+        )
 
 
 async def test_interval_has_a_lower_limit(
@@ -233,14 +269,14 @@ async def test_interval_has_a_lower_limit(
 ) -> None:
     """A hub with many destinations is not asked without a pause."""
     monkeypatch.setattr(
-        "custom_components.wms_webcontrol_pro.coordinator.BASE_POLL_INTERVAL",
-        timedelta(seconds=14),
+        "custom_components.wms_webcontrol_pro.coordinator.MIN_POLL_INTERVAL",
+        timedelta(minutes=10),
     )
     assert await setup_config_entry(hass, mock_config_entry)
 
     coordinator = mock_config_entry.runtime_data.coordinator
 
-    assert coordinator.update_interval == MIN_POLL_INTERVAL
+    assert coordinator.update_interval == timedelta(minutes=10)
 
 
 async def test_failed_configuration_request_keeps_the_entities_available(
@@ -324,7 +360,7 @@ async def test_hub_that_does_not_answer_is_asked_again_soon(
     assert _asked(gateway) == ["hub", "hub"]
     assert coordinator.last_update_success
     assert hass.states.get(ENTITY_ID).state != STATE_UNAVAILABLE
-    assert coordinator.update_interval == BASE_POLL_INTERVAL / TARGETS
+    assert coordinator.update_interval == DEFAULT_INTERVAL / TARGETS
 
 
 async def test_request_after_a_command_notices_a_hub_that_stopped_answering(

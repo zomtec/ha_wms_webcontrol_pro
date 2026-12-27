@@ -11,10 +11,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.wms_webcontrol_pro.const import (
-    BASE_POLL_INTERVAL,
-    RETRY_AFTER_FAILURE,
-)
+from custom_components.wms_webcontrol_pro.const import RETRY_AFTER_FAILURE
 
 from .conftest import FakeGateway
 from .helpers import setup_config_entry, unload_config_entry
@@ -185,7 +182,7 @@ async def test_no_retry_with_disabled_polling(
     await hass.async_block_till_done()
     await _command_finds_hub_gone(hass, mock_config_entry, gateway)
 
-    await _pass_time(hass, freezer, BASE_POLL_INTERVAL.total_seconds())
+    await _pass_time(hass, freezer, timedelta(minutes=30).total_seconds())
 
     assert _polls(gateway) == []
 

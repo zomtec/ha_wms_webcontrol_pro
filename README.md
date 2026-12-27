@@ -131,9 +131,13 @@ A gateway that is set up once cannot be set up a second time.
 | Option | Description |
 | --- | --- |
 | Use the web interface when the radio channel is busy | Asks a blind for its status once more over the interface of the web page of the gateway, off by default. Also reads the rotation limits of the slats there. See [Radio channel busy](#radio-channel-busy) and [Slat rotation](#slat-rotation). |
+| Polling interval | Time in which the gateway and each destination are asked once, from 1 to 1440 minutes, 30 by default. A shorter time means more radio traffic. See [Data updates](#data-updates). |
 
-All other settings (travel times, rotation limits) are number entities. With the option
-turned on, the rotation limits have none.
+All other settings (travel times, rotation limits) are number entities. With the web
+interface turned on, the rotation limits have none.
+
+A changed option reloads the integration. The polling statistics and the *Missed drives*
+counters then start again.
 
 To change the host later, use *Reconfigure* in the menu of the entry. The setup refuses
 a gateway that has none of the components and rooms of the entry.
@@ -195,7 +199,7 @@ The other entities of the component stay usable, commands such as *Stop* are sen
 usual. A reported problem is checked again after 1, 5 and 15 minutes, then with the
 regular requests only. Status requests after commands count as these extra checks, so
 after some commands the end of a problem may only show with the next regular request,
-up to 30 minutes later.
+up to one [polling interval](#options) later.
 
 The *Identify* button of a component that offers it is a diagnostic entity as well.
 
@@ -362,8 +366,8 @@ needs only one command and does not depend on travel times or timing. Fields:
 
 
 The gateway is a radio gateway, every status request puts traffic on the radio channel.
-One coordinator per gateway therefore asks each destination only rarely (every 30
-minutes).
+One coordinator per gateway therefore asks each destination only rarely, every 30
+minutes unless another [polling interval](#options) is set.
 
 The gateway handles one radio job at a time. While a cover drives, no component is asked
 for its status, the position is calculated. A request that is due waits for the end of
@@ -375,13 +379,14 @@ If the gateway delivers no status after a command to a cover, it is asked once m
 about a minute. A new command to the cover replaces this request. If that fails as well,
 the next regular request confirms the position.
 
-The regular requests never come in a burst. The 30 minutes are shared evenly by the
+The regular requests never come in a burst. The polling interval is shared evenly by the
 gateway (its configuration) and the destinations, and each time one of them is asked,
-the one whose last request is the longest ago. With six destinations a request is
-sent every 4 minutes and 17 seconds. The time between two requests is never shorter
-than 10 seconds. A destination that was asked after a command takes its next turn
-last, and one that is driving or about to be asked is left out. The device of a
-destination that is disabled in Home Assistant is not asked at all.
+the one whose last request is the longest ago. With six destinations and an
+interval of 30 minutes a request is sent every 4 minutes and 17 seconds. The time
+between two requests is never shorter than 10 seconds. A destination that was asked
+after a command takes its next turn last, and one that is driving or about to be asked
+is left out. The device of a destination that is disabled in Home Assistant is not asked
+at all.
 
 The setup only reads the configuration. After it every destination is asked once,
 one every 15 seconds, until then a cover shows its stored position. Status requests
@@ -500,7 +505,8 @@ example when the radio channel is busy, and is not sent again. For awnings read
 
 - The gateway reports no position while a drive is running. Changes that are made
   outside Home Assistant, for example with a wall transmitter, are noticed with the
-  next status request, the regular request is made every 30 minutes. See
+  next status request, the regular request is made once per polling interval (30
+  minutes by default). See
   [Data updates](#data-updates) for how to ask at once.
 - The radio channel can be busy. If the web interface has no answer either, the
   position is checked again after the next command or the next regular request.
@@ -508,7 +514,7 @@ example when the radio channel is busy, and is not sent again. For awnings read
   is shown at once.
 - Only one Home Assistant integration should control a gateway. Do not set up the gateway
   with this integration and with the core integration `wmspro` at the same time.
-- The configuration of the gateway is read again every 30 minutes. New components then
+- The configuration of the gateway is read again once per polling interval. New components then
   get their entities. A component or scene that the gateway no longer reports loses its
   entities at once and its device when the next reading confirms it, so one incomplete
   answer deletes nothing. A component that is renamed in the gateway keeps its

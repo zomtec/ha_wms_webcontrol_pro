@@ -23,8 +23,9 @@ from pywmswebcontrolpro.refresh import RefreshCause, RefreshOutcome, RefreshResu
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
 from .const import (
-    BASE_POLL_INTERVAL,
+    CONF_POLL_INTERVAL,
     CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_POLL_INTERVAL,
     DEFAULT_WEB_INTERFACE_FALLBACK,
     DOMAIN,
     ISSUE_TRACKER,
@@ -71,13 +72,17 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         hub: WebControlPro,
     ) -> None:
         """Initialize the coordinator."""
+        base_interval = timedelta(
+            minutes=entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)
+        )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=BASE_POLL_INTERVAL,
+            update_interval=base_interval,
         )
+        self._base_interval = base_interval
         self.hub = hub
         self.configuration_reads = 0
         self._pending: dict[tuple[int, str], CALLBACK_TYPE] = {}
@@ -210,7 +215,7 @@ class WebControlProCoordinator(DataUpdateCoordinator[dict[int, RefreshOutcome]])
         destinations = self._polled_destinations()
         if any(d not in self._attempts and self._is_due(d) for d in destinations):
             return STARTUP_POLL_INTERVAL
-        return max(BASE_POLL_INTERVAL / (len(destinations) + 1), MIN_POLL_INTERVAL)
+        return max(self._base_interval / (len(destinations) + 1), MIN_POLL_INTERVAL)
 
     async def _async_update_data(self) -> dict[int, RefreshOutcome]:
         """Ask the next target, the setup already read the configuration."""

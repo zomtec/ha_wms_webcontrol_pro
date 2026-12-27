@@ -13,20 +13,29 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlowWithReload,
 )
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, UnitOfTime
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+)
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from pywmswebcontrolpro.exceptions import WebControlProError
 from pywmswebcontrolpro.webcontrol import WebControlPro
 
 from .const import (
+    CONF_POLL_INTERVAL,
     CONF_WEB_INTERFACE_FALLBACK,
+    DEFAULT_POLL_INTERVAL,
     DEFAULT_WEB_INTERFACE_FALLBACK,
     DOMAIN,
+    MAX_POLL_INTERVAL_MINUTES,
+    MIN_POLL_INTERVAL_MINUTES,
     SUGGESTED_HOST,
 )
 from .devices import hub_identifiers
@@ -38,7 +47,21 @@ OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Required(
             CONF_WEB_INTERFACE_FALLBACK, default=DEFAULT_WEB_INTERFACE_FALLBACK
-        ): bool
+        ): bool,
+        probatio.Required(
+            CONF_POLL_INTERVAL, default=DEFAULT_POLL_INTERVAL
+        ): probatio.All(
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_POLL_INTERVAL_MINUTES,
+                    max=MAX_POLL_INTERVAL_MINUTES,
+                    step=1,
+                    mode=NumberSelectorMode.BOX,
+                    unit_of_measurement=UnitOfTime.MINUTES,
+                )
+            ),
+            probatio.Coerce(int),
+        ),
     }
 )
 
