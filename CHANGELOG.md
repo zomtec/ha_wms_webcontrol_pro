@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0pre2
+
+Added:
+
+- A missing confirmation after a command to a cover is asked for once more after about a
+  minute, instead of only with the next regular request up to 30 minutes later. A new
+  command replaces this request.
+- New diagnostic sensor *Missed drives* for each destination with a cover. It counts the
+  drives after which nothing has moved, neither the position nor the slats. Each one is
+  also logged as a warning and listed in the diagnostics. The drive is not repeated. It
+  was part of 1.3.0pre1 but not of 1.2.0.
+
+Changed:
+
+- Requires `pywmswebcontrolpro` 1.3.0rc2.
+
 ## 1.2.0
 
 Changed:

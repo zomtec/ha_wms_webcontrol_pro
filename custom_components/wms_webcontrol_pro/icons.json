@@ -35,6 +35,9 @@
       }
     },
     "sensor": {
+      "missed-drives": {
+        "default": "mdi:window-shutter-alert"
+      },
       "poll-success-rate": {
         "default": "mdi:radio-tower"
       }
