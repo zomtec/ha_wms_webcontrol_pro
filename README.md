@@ -136,8 +136,8 @@ A gateway that is set up once cannot be set up a second time.
 All other settings (travel times, rotation limits) are number entities. With the web
 interface turned on, the rotation limits have none.
 
-A changed option reloads the integration. The polling statistics and the *Missed drives*
-counters then start again.
+A changed option reloads the integration. *Last successful poll* and *Last answer time*
+are then unknown until the next answer.
 
 To change the host later, use *Reconfigure* in the menu of the entry. The setup refuses
 a gateway that has none of the components and rooms of the entry.
@@ -210,16 +210,18 @@ radio path to a component behaves over time. It is unknown when the gateway did 
 answer at all. These sensors are disabled by default, enable them to look into radio
 problems of one component. A request counts as not successful when the radio channel
 was busy, the gateway had no data for the destination or did not answer. The
-statistics start again with every restart of Home Assistant, they stay available
-while the gateway does not answer.
+success rate covers the last 24 hours, also across a restart of Home Assistant. The
+other statistics start again with every restart. All of them stay available while the
+gateway does not answer.
 
 Each destination with a cover has the sensor *Missed drives*, enabled by default. It
-counts the drives after which the next status shows that nothing has moved, neither the
-position nor the slats. The log then contains a warning and the diagnostics list the last
-20 of them. The drive is not repeated. A drive that a wind alarm blocks looks the same and
-is counted as well. Only drives of 10 % or more from a measured position are checked, and
-only if a status follows within five minutes. The count starts again with every restart
-of Home Assistant.
+counts the drives of the last 30 days after which the next status shows that nothing has
+moved, neither the position nor the slats. The log then contains a warning and the
+diagnostics list the last 20 of them. The drive is not repeated. A drive that a wind
+alarm blocks looks the same and is counted as well. Only drives of 10 % or more from a
+measured position are checked, and only if a status follows within five minutes. The
+count goes on after a restart of Home Assistant and falls when a drive is older than 30
+days.
 
 ### Covers
 
