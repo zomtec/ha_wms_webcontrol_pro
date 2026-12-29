@@ -12,7 +12,11 @@ from homeassistant.components.cover import (
     SERVICE_SET_COVER_POSITION,
 )
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
-from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
+from homeassistant.components.sensor import (
+    ATTR_STATE_CLASS,
+    DOMAIN as SENSOR_DOMAIN,
+    SensorStateClass,
+)
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -224,7 +228,7 @@ async def test_missed_drives_are_counted(
     measured: int,
     missed: str,
 ) -> None:
-    """A drive counts if the status after it shows the start, it is not repeated."""
+    """A drive that has not moved counts for 30 days, also after a reload."""
     assert await setup_config_entry(hass, mock_config_entry)
     sensor = _entity_id(hass, SENSOR_DOMAIN, f"{DEST_ID}-missed-drives")
     assert hass.states.get(sensor).state == "0"
@@ -248,8 +252,19 @@ async def test_missed_drives_are_counted(
     await data.coordinator.async_refresh_destination(DEST_ID)
     await hass.async_block_till_done()
 
-    assert hass.states.get(sensor).state == missed
+    state = hass.states.get(sensor)
+    assert state.state == missed
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
     assert len(gateway.commands_named("action")) == 1
+
+    assert await hass.config_entries.async_reload(ENTRY_ID)
+    await hass.async_block_till_done()
+    assert hass.states.get(sensor).state == missed
+
+    later = time.time() + timedelta(days=31).total_seconds()
+    monkeypatch.setattr("pywmswebcontrolpro.drive_check.time", lambda: later)
+    mock_config_entry.runtime_data.coordinator.async_update_listeners()
+    assert hass.states.get(sensor).state == "0"
 
 
 @pytest.mark.parametrize("gateway", [SCENE_SETUP], indirect=True)

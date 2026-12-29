@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0pre4
+
+Changed:
+
+- *Missed drives* goes on after a restart and only counts the drives of the last 30 days,
+  so the value can fall. The state class is now `measurement` instead of
+  `total_increasing`. The count starts at 0 once with this update.
+- *Poll success rate* goes on after a restart, it still covers the last 24 hours. The
+  other polling statistics start again as before.
+- Requires `pywmswebcontrolpro` 1.3.0rc3.
+
 ## 1.3.0pre3
 
 Added:

@@ -157,7 +157,8 @@ class WebControlProMissedDrivesSensor(WebControlProEntity, SensorEntity):
     """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    # Drives drop out of the library's window, so the count can fall.
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_translation_key = "missed-drives"
 
     def __init__(
