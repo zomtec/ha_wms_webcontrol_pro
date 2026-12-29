@@ -37,6 +37,17 @@ never be `wmspro`, that would replace the core integration.
   `unique_id`, entity keys, stored data), raising the minimum Home Assistant version,
   or changing `.github/workflows/`, `hacs.json` or `ruff.toml`.
 
+## Threads and reviews
+
+- One thread per pull request. A thread takes care of a single pull request, including
+  its review findings and CI fixes. Once it is merged, the thread reports the result and
+  any open items and is closed. The next pull request starts in a new thread, even if it
+  belongs to the same plan.
+- A plan for larger changes may have its own thread that manages the plan. That thread
+  does not implement any pull requests itself.
+- Have larger or complex changes reviewed by a second, independent Claude in a separate
+  review thread before merging.
+
 ## Code rules
 
 - Python 3.14: `except A, B:` without parentheses where no `as` is used, annotations
