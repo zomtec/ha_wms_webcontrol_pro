@@ -12,6 +12,8 @@ updates:
     # pytest is pinned by pytest-homeassistant-custom-component
     ignore:
       - dependency-name: pytest
+      # The test package does not work with habluetooth 10, remove together with the pin in requirements_test_override.txt.
+      - dependency-name: habluetooth
     groups:
       python-dependencies:
         patterns:
